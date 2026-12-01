@@ -83,37 +83,34 @@ Then open a **new** terminal window and check with `claude --version`. Other way
 
 The [starter template](./starter-template) is an agent that already meets every Supervaize requirement: Claude Code only has to add your agent's logic.
 
-1. Get the template from [its GitHub repository](https://github.com/supervaize/supervaize-agent-template): run `git clone https://github.com/supervaize/supervaize-agent-template.git`, or select **Code**, then **Download ZIP**, and unzip it wherever you like (the folder is then named `supervaize-agent-template-main`).
+1. Get the template from [its GitHub repository](https://github.com/supervaize/supervaize-agent-template): run `git clone https://github.com/supervaize/supervaize-agent-template.git`, or select [Download ZIP](https://github.com/supervaize/supervaize-agent-template/archive/refs/heads/main.zip), and unzip it wherever you like (the folder is then named `supervaize-agent-template-main`).
 2. In the terminal, go to its folder and set up Python:
 
 <Tabs groupId="os">
 <TabItem value="mac" label="Mac">
 
 ```bash
-cd supervaize-agent-template
 python3 -m venv .venv
 source .venv/bin/activate
-pip install supervaizer pytest
+python -m pip install -e '.[dev]'
 ```
 
 </TabItem>
 <TabItem value="linux" label="Linux">
 
 ```bash
-cd supervaize-agent-template
 python3 -m venv .venv
 source .venv/bin/activate
-pip install supervaizer pytest
+python -m pip install -e '.[dev]'
 ```
 
 </TabItem>
 <TabItem value="windows" label="Windows (PowerShell)">
 
 ```powershell
-cd supervaize-agent-template
 py -m venv .venv
 .\.venv\Scripts\Activate.ps1
-pip install supervaizer pytest
+python -m pip install -e '.[dev]'
 ```
 
 </TabItem>
@@ -144,10 +141,11 @@ This folder contains a Supervaize agent template. Turn it into a news-watch agen
 - Start form: the address of an RSS feed and the number of articles (5 by default).
 - Mission: follow the news of an industry. Job: one read of the feed.
   Case: one article. Steps: read the article, summarize it in two sentences, with the cost of each step.
-- The summary uses <your AI provider>. The key is a secret parameter AI_API_KEY,
-  never in the code or in the form.
+- The summary uses <your AI provider>. Declare AI_API_KEY as a required secret
+  parameter. Enable encrypted_job_parameters=True and pass the value from
+  request.agent_parameters to the AI client for this job.
 - Keep the human review at the end of the job.
-Change agent.py and the form in controller.py, update the tests,
+Change agent.py, controller.py, and supervaizer_control.py, update the tests,
 run them, and explain what you changed.
 ```
 
@@ -162,10 +160,11 @@ For another agent, keep the same message structure: what the agent receives in t
 In a **second** terminal open in the same folder (with the Python environment activated, as in step 2), run:
 
 ```bash
+python -m pytest -q
 supervaizer start --local
 ```
 
-Open **http://127.0.0.1:8000/manage/** in your browser: you see your form and can start a job. If something is wrong, describe it to Claude Code ("the summary is empty for this feed"), then try again.
+The tests verify the v2 actions. To call the running controller, use `/a2a`. Mock the AI provider in tests to avoid paid calls.
 
 ## 6. Connect the agent to Studio
 
@@ -176,6 +175,8 @@ Now connect the agent to Supervaize Studio so I can test it.
 ```
 
 With the skill, Claude Code runs `supervaizer login` (a Studio page opens: sign in and approve), then starts the agent with a public address. If you prefer to run these commands yourself, follow steps 4 to 6 of the [express guide](./express-guide).
+
+To receive the workspace key at job start, configure a persistent private key on the host and re-register the controller after enabling the capability. Follow the [encrypted parameters guide](/docs/supervaizer-controller/parameters).
 
 ## 7. Run your first job
 
@@ -203,4 +204,4 @@ You have built and connected your first agent. It starts in one click, and every
 - **Change the task**: describe another task to Claude Code, keeping the structure of step 4.
 - **Already have an n8n workflow?** It connects to Studio without code: see [I already have an agent](./make-your-agent-supervaize-ready).
 
-*Written for Supervaizer 1.11.1, with Studio labels as of November 2026.*
+*Written for Supervaizer 1.13.0, with Studio labels as of November 2026.*
