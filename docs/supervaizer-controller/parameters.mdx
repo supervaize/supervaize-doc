@@ -26,23 +26,27 @@ A **parameter** is a setting that your agent needs and that the workspace provid
 
 ## Declare the parameters
 
+With Supervaizer 1.13.0 or later, declare the agent's parameters, include `job.start` in the v2 registration, and set `encrypted_job_parameters=True`.
+
 ```python
-from supervaizer import Agent, Parameter, ParametersSetup
+from supervaizer import Agent, Parameter, ParametersSetup, build_v2_agent_registration
 
 parameters = ParametersSetup.from_list([
     Parameter(
         name="OPENAI_API_KEY",
         description="API key the agent uses to call the model",
-        is_environment=True,
         is_secret=True,
         is_required=True,
     ),
-    Parameter(
-        name="MODEL_NAME",
-        description="Model used for the research step",
-        is_environment=True,
-    ),
 ])
+
+registration = build_v2_agent_registration(
+    agent_slug="my-agent",
+    display_name="My Agent",
+    a2ui_catalog_version="my-agent-ui.1",
+    actions=["job.start"],
+    encrypted_job_parameters=True,
+)
 
 agent = Agent(
     name="My Agent",
@@ -59,22 +63,36 @@ agent = Agent(
 | `description` | The text Studio shows next to the input. |
 | `is_secret` | Studio hides the value after it is saved. |
 | `is_required` | Marks the parameter as required in Studio. |
-| `is_environment` | The controller also puts the value in `os.environ[name]`. |
 
-Until an admin saves the parameters, Studio shows the agent as **Pending Setup**.
+Set `SUPERVAIZER_PRIVATE_KEY` on the host to a persistent RSA private key in PEM format. Every controller replica must use the same key. Re-register the controller after enabling encrypted delivery or rotating the key.
+
+In a Studio version that supports encrypted job parameters, a workspace admin saves the key on the agent page. Studio shows **Pending Setup** until the required parameters are set.
 
 ## Read the values
 
-The controller gets the values from Studio when it starts, after an admin configured the agent. Studio sends them encrypted. After an admin changes a value, restart the controller.
+Studio encrypts the configured values with the registered public key and sends them on each `job.start`. Supervaizer verifies workspace authorization and decrypts the values for that job. When a value changes in Studio, the next job receives the updated value.
+
+Each value in `request.agent_parameters` is a `SecretStr`. Pass its value directly to the worker or client for that job. In this example, `server` is your Supervaizer controller and `start_worker` is your existing worker starter, which returns a `V2ActionResult`.
 
 ```python
-import os
+from supervaizer import V2ActionRequest, V2ActionResult
 
-api_key = os.environ["OPENAI_API_KEY"]             # with is_environment=True
-model = agent.parameters_setup.value("MODEL_NAME")  # works for every parameter
+def start(request: V2ActionRequest) -> V2ActionResult:
+    secret = request.agent_parameters.get("OPENAI_API_KEY")
+    if secret is None:
+        return V2ActionResult(
+            status="error",
+            errors=[{
+                "code": "provider_key_missing",
+                "message": "Set OPENAI_API_KEY in Studio.",
+            }],
+        )
+    return start_worker(request, api_key=secret.get_secret_value())
+
+server.register_v2_action("job.start", start, agent_slug="my-agent")
 ```
 
-Read the value when you need it, inside your action. Do not copy it into a module constant at import time: the controller loads the values after it starts.
+v2 parameters are scoped to the job. For local tests, inject a test value or mock the client. Local mode cannot receive Studio's encrypted job parameters.
 
 ## Rules
 
@@ -86,10 +104,11 @@ Read the value when you need it, inside your action. Do not copy it into a modul
 
 - [ ] Each parameter has a `description` that an admin can act on.
 - [ ] Secrets have `is_secret=True`.
-- [ ] The code reads values at use time.
+- [ ] The controller advertises encrypted job parameters and has a persistent private key.
+- [ ] Each job reads its settings from `request.agent_parameters`.
 - [ ] No secret reaches Studio in a result.
 
 ## Reference
 
-- Hello World: [`supervaizer_control.py`](https://github.com/supervaize/supervaize_hello_world/blob/main/supervaizer_control.py) declares one parameter and one secret.
+- [Studio parameters at job start in the 1.13.0 SDK guide](https://github.com/supervaize/supervaizer/blob/v1.13.0/docs/2026_05_SUPERVAIZER_v2.md#studio-parameters-at-job-start)
 - [Model reference](model_reference/model_core): `Parameter` and `ParametersSetup`.

@@ -10,9 +10,11 @@ import TabItem from '@theme/TabItem';
 
 # Starter template and readiness check
 
-The template is a working agent that already meets the eight requirements of the [I already have an agent](./make-your-agent-supervaize-ready) guide. You put your logic in a single file; the rest is done.
+The template is a working agent that already meets the eight requirements of the [I already have an agent](./make-your-agent-supervaize-ready) guide. It requires Python 3.12 or later and Supervaizer 1.13.0 or later.
 
 **[Get the template on GitHub](https://github.com/supervaize/supervaize-agent-template)**: select **Use this template** to make your own copy, or clone it (code in English, README in English and French).
+
+[Download ZIP](https://github.com/supervaize/supervaize-agent-template/archive/refs/heads/main.zip) · [Template changelog](https://github.com/supervaize/supervaize-agent-template/blob/main/CHANGELOG.md)
 
 ## What it contains
 
@@ -22,10 +24,10 @@ The template is a working agent that already meets the eight requirements of the
 | `controller.py` | The generic controller: form, idempotent start, background work, `job.sync`, `job.stop`, human review, isolation between Studio workspaces. It does not depend on the SDK. |
 | `supervaizer_control.py` | The SDK wiring: name, presentation in Studio, parameters, registration. |
 | `verify_agent.py` | The readiness check (see below). |
-| `tests/` | 10 tests that call the controller the way Studio does. |
+| `tests/` | Tests that call the controller the way Studio does. |
 | `.env.example`, `requirements.txt`, `pyproject.toml`, `.gitignore` | Configuration, ready for a host such as Render (see step 8 of the [express guide](./express-guide)). |
 
-The template organizes the work like this: one **job** per run, a **Run** case that follows the run and ends with human review, and one case per processed **item**, with its step and cost. If this mapping does not fit your agent, adapt it (see [Missions, Jobs, Cases, Steps](/docs/supervaizer-controller/core-concepts)).
+The template organizes the work like this: one **job** per run, a **Run** case that follows the run and ends with human review, and one case per processed **item**, with its step and cost. The job total counts each item charge once. The Run summary step costs zero. If this mapping does not fit your agent, adapt it (see [Missions, Jobs, Cases, Steps](/docs/supervaizer-controller/core-concepts)).
 
 ## Get started
 
@@ -35,7 +37,7 @@ The template organizes the work like this: one **job** per run, a **Run** case t
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-pip install supervaizer pytest
+python -m pip install -e '.[dev]'
 python -m pytest -q
 supervaizer start --local
 ```
@@ -46,7 +48,7 @@ supervaizer start --local
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-pip install supervaizer pytest
+python -m pip install -e '.[dev]'
 python -m pytest -q
 supervaizer start --local
 ```
@@ -57,13 +59,17 @@ supervaizer start --local
 ```powershell
 py -m venv .venv
 .\.venv\Scripts\Activate.ps1
-pip install supervaizer pytest
+python -m pip install -e '.[dev]'
 python -m pytest -q
 supervaizer start --local
 ```
 
 </TabItem>
 </Tabs>
+
+Run these commands from the agent folder, without Studio workspace authorization settings for the local test. The tests exercise the v2 actions. To call the running controller, use `/a2a`.
+
+The demo runs without a provider key. To use a workspace-specific key, follow the [encrypted parameters guide](/docs/supervaizer-controller/parameters).
 
 Then customize three places:
 
@@ -94,4 +100,4 @@ python verify_agent.py --url https://your-agent.example.com
 
 The script returns 0 when everything required is in order: you can add it to your deployment pipeline.
 
-*Written for Supervaizer 1.11.1 (November 2026).*
+*Written for Supervaizer 1.13.0 (December 2026).*

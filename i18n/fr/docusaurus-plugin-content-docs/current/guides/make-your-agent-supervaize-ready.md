@@ -78,7 +78,7 @@ def lancer(entrees: dict) -> list[dict]:
 Ce n'est pas encore le format de Supervaize : c'est la forme qui rend la traduction simple, à l'étape suivante. Vérifiez quatre points :
 
 - **Rien d'interactif** : pas de `input()` ni de question dans le Terminal. Tout arrive dans `entrees`.
-- **Les secrets sont lus au moment du travail**, pas au chargement du fichier : Supervaizer charge les paramètres après le démarrage.
+- **Lisez les paramètres de l'espace de travail dans `request.agent_parameters`** au lancement du job.
 - **Une erreur sur un élément n'arrête pas tout** : elle est notée sur cet élément, et l'agent passe au suivant.
 - **Relancer ne crée pas de doublon** : traiter deux fois le même élément ne refait pas l'action.
 
@@ -105,7 +105,7 @@ Suivez [Construire votre contrôleur](/docs/supervaizer-controller/controller-se
 
 ## 4. Vérifier en local
 
-Lancez l'agent avec `supervaizer start --local` et ouvrez l'interface d'administration (voir [Démarrage rapide](/docs/supervaizer-controller/quickstart)). Avant d'aller plus loin, vérifiez que :
+Lancez l'agent avec `supervaizer start --local` et testez ses actions v2 via `/a2a`. Le [modèle de départ](./starter-template) inclut des tests pour ces actions. Vérifiez que :
 
 - le formulaire affiche les bons champs, avec des libellés compréhensibles ;
 - chaque élément traité apparaît comme un case, avec les étapes que vous avez définies ;
@@ -120,11 +120,7 @@ Votre agent a maintenant deux sortes de réglages, à ne pas mélanger.
 
 **Les variables de connexion à Supervaize.** Elles disent à l'agent à quel espace Studio il appartient et lui permettent de vérifier que les appels viennent bien de Studio. Lancez `supervaizer login` dans le dossier de l'agent (si vous avez utilisé la skill à l'étape 3, elle l'a déjà fait) : la commande les écrit dans `.env` (le détail est à l'étape 4 du [guide express](./express-guide)). Ajoutez-y vous-même `SUPERVAIZER_SERVER_ID`, un identifiant fixe généré avec `python -c "import uuid; print(uuid.uuid4())"`, pour retrouver le même agent après chaque redémarrage.
 
-**Les réglages propres à votre agent** : sa clé de fournisseur d'IA, l'accès à votre base de données, etc. Ne les laissez pas dans un `.env` que vous seul connaissez : déclarez-les comme paramètres (voir [Paramètres et secrets](/docs/supervaizer-controller/parameters)). Un administrateur de l'espace les renseigne une fois dans Studio, et chaque client peut avoir les siens.
-
-:::tip[Sans toucher à votre code]
-Si votre code lit déjà ses clés avec `os.environ["NOM"]`, déclarez le paramètre avec `is_environment=True` : Supervaizer le place dans l'environnement, et votre code continue de fonctionner tel quel. Pensez à le lire au moment du travail, pas au chargement du fichier.
-:::
+**Les réglages propres à chaque espace de travail.** Déclarez-les comme [paramètres chiffrés](/docs/supervaizer-controller/parameters). Un administrateur les renseigne dans Studio. Activez leur envoi dans l'enregistrement v2 et transmettez chaque valeur au client ou au worker du job qui en a besoin.
 
 ## 6. Brancher à Studio
 
@@ -151,7 +147,7 @@ L'agent tourne : voici ce qui reste à prévoir pour qu'il tienne dans la durée
 |---|---|---|
 | **L'agent dans Studio** | Tant que ses paramètres ne sont pas renseignés, Studio l'affiche en **Pending Setup**. S'il est en pause, un clic sur **Resume** le relance. Studio ne rafraîchit pas tout seul : la progression arrive à la prochaine action ou avec **Update**. | [Paramètres et secrets](/docs/supervaizer-controller/parameters), [Construire votre contrôleur](/docs/supervaizer-controller/controller-setup) |
 | **Plusieurs jobs, plusieurs clients** | Un même agent peut recevoir des jobs de plusieurs espaces Studio, en même temps. Rangez l'état de chaque job sous son identifiant, et ne montrez à un espace que ses propres jobs. | [Modèle de départ](./starter-template) |
-| **Mettre à jour l'agent** | Augmentez sa version, augmentez `a2ui_catalog_version` si un formulaire change, gardez le même `SUPERVAIZER_SERVER_ID`, relancez les tests, puis redéployez. Après un changement de paramètre dans Studio, redémarrez l'agent. | [Construire votre contrôleur](/docs/supervaizer-controller/controller-setup) |
+| **Mettre à jour l'agent** | Augmentez sa version, augmentez `a2ui_catalog_version` si un formulaire change, gardez le même `SUPERVAIZER_SERVER_ID`, relancez les tests, puis redéployez. Après la modification d'un paramètre dans Studio, les nouveaux jobs reçoivent la valeur mise à jour. | [Construire votre contrôleur](/docs/supervaizer-controller/controller-setup) |
 | **Tests automatiques** | Avant chaque mise en ligne, testez les actions comme le ferait Studio, y compris le lancement répété (idempotence). | [Construire votre contrôleur](/docs/supervaizer-controller/controller-setup) |
 | **Sécurité et données** | Aucun secret dans les journaux, les titres d'étapes ou les messages d'erreur. Sachez où sont stockés les fichiers de vos clients et combien de temps (RGPD). Si un pare-feu filtre le trafic, suivez les règles réseau de la doc. | [Paramètres et secrets](/docs/supervaizer-controller/parameters), [Sécurité réseau](/docs/supervaizer-controller/network-security) |
 | **Surveillance** | Branchez une alerte sur l'adresse de santé `/.well-known/health` de l'agent : vous saurez qu'il est tombé avant vos utilisateurs. | [Déploiement dans le cloud](/docs/supervaizer-controller/deploy) |
@@ -174,4 +170,4 @@ Le [modèle de départ](./starter-template) contient `verify_agent.py`, un scrip
 - [ ] Testé en local, puis dans Studio
 - [ ] Hébergé avec une adresse stable
 
-*Écrit pour Supervaizer 1.11.1, avec les libellés de Studio de novembre 2026.*
+*Écrit pour Supervaizer 1.13.0, avec les libellés de Studio de novembre 2026.*

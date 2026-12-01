@@ -10,9 +10,11 @@ import TabItem from '@theme/TabItem';
 
 # Modèle de départ et script de vérification
 
-Le modèle est un agent qui fonctionne et respecte déjà les huit exigences du guide [J'ai déjà un agent](./make-your-agent-supervaize-ready). Vous y mettez votre logique dans un seul fichier ; le reste est fait.
+Le modèle est un agent qui fonctionne et respecte déjà les huit exigences du guide [J'ai déjà un agent](./make-your-agent-supervaize-ready). Il nécessite Python 3.12 ou ultérieur et Supervaizer 1.13.0 ou ultérieur.
 
 **[Récupérer le modèle sur GitHub](https://github.com/supervaize/supervaize-agent-template)** : choisissez **Use this template** pour créer votre propre copie, ou clonez-le (code en anglais, README en français et en anglais).
+
+[Télécharger le ZIP](https://github.com/supervaize/supervaize-agent-template/archive/refs/heads/main.zip) · [Historique des changements](https://github.com/supervaize/supervaize-agent-template/blob/main/CHANGELOG.md)
 
 ## Ce qu'il contient
 
@@ -22,10 +24,10 @@ Le modèle est un agent qui fonctionne et respecte déjà les huit exigences du 
 | `controller.py` | Le contrôleur générique : formulaire, lancement idempotent, travail en arrière-plan, `job.sync`, `job.stop`, validation humaine, isolation entre espaces Studio. Il ne dépend pas du SDK. |
 | `supervaizer_control.py` | Le branchement au SDK : nom, présentation dans Studio, paramètres, enregistrement. |
 | `verify_agent.py` | Le script de vérification (voir plus bas). |
-| `tests/` | 10 tests qui appellent le contrôleur comme le ferait Studio. |
+| `tests/` | Tests qui appellent le contrôleur comme le ferait Studio. |
 | `.env.example`, `requirements.txt`, `pyproject.toml`, `.gitignore` | La configuration, prête pour un hébergeur comme Render (voir l'étape 8 du [guide express](./express-guide)). |
 
-Le modèle organise le travail ainsi : un **job** par lancement, un case **Run** qui suit le lancement et se termine par la validation humaine, et un case par **élément** traité, avec son étape et son coût. Si ce découpage ne correspond pas à votre agent, adaptez-le (voir [Missions, jobs, cases, étapes](/docs/supervaizer-controller/core-concepts)).
+Le modèle organise le travail ainsi : un **job** par lancement, un case **Run** qui suit le lancement et se termine par la validation humaine, et un case par **élément** traité, avec son étape et son coût. Le total du job compte chaque coût d'élément une fois. L'étape de synthèse du case Run coûte zéro. Si ce découpage ne correspond pas à votre agent, adaptez-le (voir [Missions, jobs, cases, étapes](/docs/supervaizer-controller/core-concepts)).
 
 ## Démarrer
 
@@ -35,7 +37,7 @@ Le modèle organise le travail ainsi : un **job** par lancement, un case **Run**
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-pip install supervaizer pytest
+python -m pip install -e '.[dev]'
 python -m pytest -q
 supervaizer start --local
 ```
@@ -46,7 +48,7 @@ supervaizer start --local
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-pip install supervaizer pytest
+python -m pip install -e '.[dev]'
 python -m pytest -q
 supervaizer start --local
 ```
@@ -57,13 +59,17 @@ supervaizer start --local
 ```powershell
 py -m venv .venv
 .\.venv\Scripts\Activate.ps1
-pip install supervaizer pytest
+python -m pip install -e '.[dev]'
 python -m pytest -q
 supervaizer start --local
 ```
 
 </TabItem>
 </Tabs>
+
+Exécutez ces commandes depuis le dossier de l'agent, sans les variables de connexion à Studio pour le test local. Les tests exercent les actions v2. Pour appeler le contrôleur en cours d'exécution, utilisez `/a2a`.
+
+La démo fonctionne sans clé de fournisseur. Pour utiliser une clé propre à un espace de travail, suivez le [guide des paramètres chiffrés](/docs/supervaizer-controller/parameters).
 
 Puis personnalisez trois endroits :
 
@@ -94,4 +100,4 @@ python verify_agent.py --url https://votre-agent.exemple.com
 
 Le script renvoie 0 quand tout ce qui est indispensable est en ordre : vous pouvez l'ajouter à votre chaîne de déploiement.
 
-*Écrit pour Supervaizer 1.11.1 (novembre 2026).*
+*Écrit pour Supervaizer 1.13.0 (décembre 2026).*
