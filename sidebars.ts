@@ -82,6 +82,11 @@ const sidebars: SidebarsConfig = {
           id: "supervaizer-controller/troubleshooting",
           label: "Troubleshooting",
         },
+        {
+          type: "doc",
+          id: "supervaizer-controller/whats-new",
+          label: "What's New",
+        },
 
         {
           type: "category",
