@@ -177,7 +177,11 @@ From Supervaizer SDK 1.14.0, `build_v2_agent_registration` rejects:
 - Two dashboards with the same `id` in one registration.
 - Two widgets with the same `kind` and the same `id` in one dashboard. A widget without `kind` counts as `chart`, so `{"id": "rows"}` and `{"id": "rows", "kind": "chart"}` are a duplicate.
 
-The error is a validation error, for example `Duplicate dashboard 'overview' widget id 'chart:rows'`. The same id in two dashboards, or with two different kinds, is correct.
+- Two widgets with the same surface, the same `kind` and the same `id` in two dashboards. Studio stores the choice by surface, `kind` and id.
+
+The error is a validation error, for example `Duplicate dashboard 'overview' widget id 'chart:rows'` or `Duplicate catalog id 'hello_world.job.analytics:chart:rows'`. The same id on a different surface, or with a different `kind`, is correct.
+
+See [What's new](./whats-new.mdx) for the changes of each SDK release.
 :::
 
 ## Step 2: return the Dashboard document

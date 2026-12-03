@@ -13,6 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 ### Added
 
 - New in Supervaizer SDK 1.14.0: the graph and metric catalog (`dashboards[].widgets[]` with `kind`, `description`, `default_visible`) in the job and mission analytics guide, with the upgrade note on duplicate dashboard and widget ids. English and French.
+- A **What's new** page for the Supervaizer SDK, with one section for each release from 1.0.0 to 1.14.0. English and French.
 - Studio: the **Insights** switches of an agent in the mission details, and the pivot table for agent analytics text tables. English and French.
 - Agent-first entry points: the quickstart opens with the Supervaizer integration skill, each controller guide has a skill tip with a ready prompt, and `/llms.txt` indexes the guides for coding agents.
 - Controller guides for Supervaizer v2: parameters, human in the loop, shared resources, cost reporting, guardrail controls, Job Configurator, job and mission analytics.

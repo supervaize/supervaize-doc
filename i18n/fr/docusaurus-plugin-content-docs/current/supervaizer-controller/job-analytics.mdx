@@ -177,7 +177,11 @@ registration = build_v2_agent_registration(
 - Deux tableaux de bord avec le même `id` dans un enregistrement.
 - Deux widgets avec le même `kind` et le même `id` dans un tableau de bord. Un widget sans `kind` compte comme `chart` : `{"id": "rows"}` et `{"id": "rows", "kind": "chart"}` sont donc un doublon.
 
-L'erreur est une erreur de validation, par exemple `Duplicate dashboard 'overview' widget id 'chart:rows'`. Le même id dans deux tableaux de bord, ou avec deux kinds différents, est correct.
+- Deux widgets avec la même surface, le même `kind` et le même `id` dans deux tableaux de bord. Studio enregistre le choix par surface, `kind` et id.
+
+L'erreur est une erreur de validation, par exemple `Duplicate dashboard 'overview' widget id 'chart:rows'` ou `Duplicate catalog id 'hello_world.job.analytics:chart:rows'`. Le même id sur une autre surface, ou avec un autre `kind`, est correct.
+
+Voir [Nouveautés](./whats-new.mdx) pour les changements de chaque version du SDK.
 :::
 
 ## Étape 2 : renvoyer le document Dashboard {#step-2-return-the-dashboard-document}

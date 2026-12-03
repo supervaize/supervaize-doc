@@ -79,6 +79,10 @@
     "message": "Dépannage",
     "description": "The label for the doc item 'Troubleshooting' in sidebar 'supervaizerControllerSidebar', linking to the doc supervaizer-controller/troubleshooting"
   },
+  "sidebar.supervaizerControllerSidebar.doc.What's New": {
+    "message": "Nouveautés",
+    "description": "The label for the doc item 'What's New' in sidebar 'supervaizerControllerSidebar', linking to the doc supervaizer-controller/whats-new"
+  },
   "sidebar.supervaizerControllerSidebar.doc.Core Model Reference": {
     "message": "Référence du modèle principal",
     "description": "The label for the doc item 'Core Model Reference' in sidebar 'supervaizerControllerSidebar', linking to the doc supervaizer-controller/model_reference/model_core"
