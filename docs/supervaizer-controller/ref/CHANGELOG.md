@@ -6,21 +6,19 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [1.14.0] - 2026-12-02
+
+What's new, with examples: `docs/release_notes_v1_14_0.md`.
+
 ### Added
 
-- **`supervaizer login`** — Logs a developer in to Studio from the terminal with a device authorization: the command prints an approval page and a code, the developer signs in or signs up in the browser (Google included) and approves, and the command writes the three `SUPERVAIZE_*` variables and the three `SUPERVAIZER_WORKSPACE_AUTH_*` variables to an environment file (`.env` by default). It prints variable names only, never a value. `supervaizer start --env-file <file>` loads such a file before the control script. After a registration, the start log shows the Studio page of each agent when Studio sends it (`studio_url` in the handshake agent entries). Needs a Studio with the `/api/v1/cli/device/` endpoints; an older Studio gets a clear error.
-- **Integration skill in the SDK** (PR #165) — The Supervaizer integration skill for coding agents moves from `runwaize/runwaize_skills` to `skills/supervaizer-integration/` and is released with the SDK. It interviews the developer about the mission, job, case and step mapping in rounds of questions, then builds the integration topic by topic (parameters, fields, shared resources, cost, human in the loop, guardrail controls, Configure screen, analytics). It holds the process only and points to the guides at docs.runwaize.com, `supervaizer scaffold`, `docs/` and the Hello World example for the contract, so it cannot drift from them. `.claude-plugin/marketplace.json` lets Claude Code install it with `/plugin marketplace add supervaize/supervaizer`. The skill is not part of the wheel. `docs/2026_05_SUPERVAIZER_v2.md` now documents the `job.configurator` and `job.analytics` surfaces, the `Dashboard` document and the job snapshot keys Studio reads. The skill also covers the Studio side (account, Developer access, API key, registration, workspace authorization, refused registrations), hosting and deployment, artifacts, scheduled start and the billing catalog. Its helper prints no environment value, fails on a JSON-RPC error, forwards the job, case, step and draft-session ids, sends no made-up job id, keeps an existing spec file unless `--force` is given, and lists the cost task only when the spec has a cost.
-- **Agent billable consumption** (PR #155) — `Agent(billing_catalog=[...])` and `AgentRegistrationContract.billing_catalog` (`BillingCatalogItem`: `sku` of 1 to 64 characters matching `^[a-z0-9_]+$` and unique in the list, `unit` of 1 to 32 characters, `description` of at most 255) are sent only when set, so an agent without a catalog registers with the same keys as before. `Account.report_consumption(records, *, agent_slug, workspace_id=None)` and `report_consumption_sync` post a `ConsumptionReport` (`agent_slug`, 1 to 200 `BillableConsumption` records) to `/w/<workspace>/api/v1/billing/consumption/` with the `workspace` header set to the same workspace, and return one `ConsumptionReceipt` (`accepted`, `duplicate`, or `rejected` with a `reason`) per record, in order, parsed through `ConsumptionReportResponse`. `quantity` and `agent_cost_usd` are `Decimal` values sent as strings; `occurred_at` must be timezone-aware. Transport errors and whole-batch `400`/`403` are re-raised like `send_event`; local mode accepts every record without HTTP. `HELLO_WORLD_BILLING_CATALOG` in the Hello World example shows a one-SKU catalog. See `docs/2026_10_BILLABLE_CONSUMPTION.md`. Requires a minor release.
+- **Agent-defined Studio views** (PR #202) — Optional typed `presentation` on registration: labels, collection view and layout choices, Basic A2UI surface ids, and optional case and step tags with explicit omit and clear. Registrations without `presentation` serialize as before. Studio owns authorization and guardrail decisions for A2UI actions and tag visibility. See `docs/2026_05_SUPERVAIZER_v2.md`.
+- **Graph and metric catalog** (PR #203) — Dashboard widgets accept optional `description`, `kind` (`chart`, `table`, `metric`) and `default_visible`, so Studio can list the graphs an agent sends and let the mission manager show or hide each one per mission. Unset fields are not sent; existing registrations are unchanged. See `docs/2026_05_SUPERVAIZER_v2.md`.
 
 ### Changed
 
-- **Production Python refactors** (PR #163): Agent lifecycle, CLI startup, contracts, authentication, REST routes, deployment, and example jobs use smaller functions. Shared helpers replace repeated decisions. Characterization tests preserve existing payloads, errors, logs, and execution order. All scored production Python functions have CRAP below 10. The documentation generator remains exempt.
-- **`just ship-reconcile` takes no arguments** (PR #156) — The recipe only forwarded its own defaults, so the script's repo argument and `--timeout-seconds`/`--poll-seconds` parser are gone. Override with environment variables: `TIMEOUT_SECONDS` (default 1800), `POLL_SECONDS` (default 15), e.g. `TIMEOUT_SECONDS=7200 just ship-reconcile`. The script refuses any argument (exit 2), so a stale command cannot run against a repo it did not name; the repo is fixed to `supervaize/supervaizer`. Tooling only, no package change.
-- **Admin and workbench route factories split** (PR #163) — `create_admin_routes` (CRAP 1046) and `create_workbench_routes` (CRAP 1104) held every handler as a nested closure. Handlers are now `AdminHandlers` methods and module-level workbench functions, registered from route tables; the OpenAPI schema is unchanged. Shared helpers replace copied filter/sort/paginate, status-update, step-validation and error-to-500 code. `set_server_start_time`, `SERVER_START_TIME` and the `EntityFilter` model were unused and are removed. Internal module only, no public API change.
-
-### Fixed
-
-- **Workbench job monitor returned 500** (PR #163) — `workbench_monitor.html` used `x is not none if x is defined else false`, which Jinja 3.1 parses as a test argument, so `GET /manage/agents/<slug>/workbench/jobs/<job_id>` raised `TemplateSyntaxError` for every existing job. The condition is now `x is defined and x is not none`; a test compiles every admin template.
+- **Dashboard catalog keys** (PR #203, #204) — A registration fails when two dashboards share an id, or when two widgets share a surface, a `kind`, and an id. An omitted `kind` counts as `chart`. The same id on another surface, or with another `kind`, is a different choice. Studio keys visibility on that composite.
+- **Parallel tests** — pytest runs on one worker per CPU (`pytest-xdist`, `-n auto`). `TEST_WORKERS` overrides `just test` (`0` stays in one process). Mutation runs stay on one worker.
 
 ### Tests
 
@@ -28,10 +26,109 @@ All notable changes to this project will be documented in this file.
 
 | Status     | Count |
 | ---------- | ----- |
-| ✅ Passed  | 1559  |
+| ✅ Passed  | 1925  |
 | 🤔 Skipped | 0     |
 | 🔴 Failed  | 0     |
-| ⏱️ in      | 127s  |
+| ⏱️ in      | 50s   |
+
+## [1.13.0] - 2026-12-01
+
+### Added
+
+- **Encrypted workspace job parameters** (PR #197) — Agents that declare `job.start` and read `request.agent_parameters` opt in with `encrypted_job_parameters=True`. The controller authenticates the workspace before decrypting, binds the envelope to the authorized workspace, agent slug and job ID (RSA-OAEP + AES-GCM), rejects invalid envelopes, and redacts parameter material from protocol errors. Handlers see request-scoped `SecretStr` values. Existing registrations omit the opt-in; re-register after enabling. Requires the companion Studio change. See `docs/2026_05_SUPERVAIZER_v2.md`.
+
+### Changed
+
+- **Mutation testing** (PR #194) — Mutmut runs the suite in isolated processes (including a macOS proxy workaround). `just` recipes cover mutation runs and results. The default `uv` development group includes the `test` extra so a bare `uv sync` installs test dependencies. Generated mutation data stays local; three singleton modules and two incompatible tests are excluded.
+- **Dependencies** — GitHub Actions: `trufflesecurity/trufflehog` 3.99.9 (PR #192), 3.100.1 (PR #195); `astral-sh/setup-uv` 10.4.0 (PR #196); `google/osv-scanner-action` reusable workflows 2.7.1 (PR #191, #193). No runtime change.
+
+### Fixed
+
+- **Access-denial logs redact API keys** (PR #194) — Short keys no longer appear in full in access-denial logs, and longer keys no longer expose a usable prefix.
+- **Non-object JWKS payloads fail closed** (PR #194) — A JWKS response that is not a JSON object raises an authorization error instead of an internal server error.
+- **Conflicting Studio agent identities are rejected** (PR #194) — Registration refuses conflicting Studio agent IDs for the same slug before applying bindings.
+
+### Tests
+
+- **Checkpoint recovery and token validation** (PR #198) — Missing recovery checkpoints and interrupted advancement cannot replay an effect. Malformed JWT header, claim, and signature segments return the workspace authorization error without invoking an action handler.
+- **Controller reliability and contract coverage** (PR #199) — Health summaries cover unequal result counts and multi-endpoint API-key forwarding, timeouts, retries, backoff, and success thresholds. Checkpoint tests cover reordered fields, persisted context hashes, and date values. Job update/refresh helpers assert complete Studio payloads; mission-metadata tests cover the 4,096-byte boundary, URL-safe encoding, Unicode, nested fields, and invalid input.
+
+`uv run just test-cov -p no:sugar -q`
+
+| Status     | Count |
+| ---------- | ----- |
+| ✅ Passed  | 1905  |
+| 🤔 Skipped | 0     |
+| 🔴 Failed  | 0     |
+| ⏱️ in      | 83s   |
+
+`just mutmut run`
+
+⠹ 17719/17719 🎉 12365 🫥 98 ⏰ 0 🤔 0 🙁 5256 🔇 0 🧙 0
+
+## [1.12.0] - 2026-11-16
+
+### Added
+
+- **Job progress events for v2 agents** (PR #185) — A v2 agent can push its progress to Studio; Studio does not poll a running job. `Account.push_job_update(job_id, job=, cases=, removed_cases=, reason=)` sends `supervaizer.v2.job.updated` with a job, case and step patch. `Account.request_job_refresh(job_id, input=, reason=)` sends `supervaizer.v2.job.refresh_requested`, and Studio then calls `job.sync`. Both have a `_sync` variant and put the Studio job id in `source.job`. New exports: `V2JobUpdatedEvent`, `V2JobRefreshRequestedEvent`; `EventType` gains `V2_JOB_UPDATED` and `V2_JOB_REFRESH_REQUESTED`. The `sender` argument of `send_event` accepts `None`. `docs/2026_05_SUPERVAIZER_v2.md` states the status contract: `stopped` means "not started"; a running job or case is `in_progress` or `awaiting`. `V2CaseSnapshot` gains optional `started_at` and `finished_at`; `V2StepSnapshot` gains optional `cost` and `is_final`. Studio reads them, and an unset field is not sent. The Step section of the doc now gives `in_progress` as the status of a running step. Requires a minor release.
+
+### Changed
+
+- **Dependencies** — `uv.lock`: `opentelemetry-api` 1.45.2 (PR #183). GitHub Actions: `softprops/action-gh-release` 3.0.4 (PR #184). No runtime change.
+
+### Tests
+
+`uv run just test-cov -p no:sugar -q`
+
+| Status     | Count |
+| ---------- | ----- |
+| ✅ Passed  | 1614  |
+| 🤔 Skipped | 0     |
+| 🔴 Failed  | 0     |
+| ⏱️ in      | 61s   |
+
+Name Stmts Miss Cover
+TOTAL 8789 522 94%
+
+Coverage HTML written to dir htmlcov
+1614 passed in 122.43s (0:02:02)
+
+## [1.11.1] - 2026-11-09
+
+### Changed
+
+- **Integration skill workflow and helper** (PR #177) — The skill adds **greenfield**, **upgrade**, and **recs-accepted** modes so existing agents skip redundant interview rounds when the mapping is already clear. Connect to Studio targets production Supervaize Studio only. `scaffold-integration` resolves `supervaizer` from the project venv or `uv run supervaizer`. `env-status` reports workspace-authorization variable presence and URL hostnames (never secret values), with optional `--probe-jwks`. The smoke path documents the required `surface` field on `supervaizer/action.invoke` and grant re-accept after registration changes. Skill and helper tests extended. Skill and tooling only; not part of the wheel.
+
+## [1.11.0] - 2026-11-09
+
+### Added
+
+- **`supervaizer login`** (PR #166) — Logs a developer in to Studio from the terminal with a device authorization: the command prints an approval page and a code, the developer signs in or signs up in the browser (Google included) and approves, and the command writes the three `SUPERVAIZE_*` variables and the three `SUPERVAIZER_WORKSPACE_AUTH_*` variables to an environment file (`.env` by default). It prints variable names only, never a value. `supervaizer start --env-file <file>` loads such a file before the control script. After a registration, the start log shows the Studio page of each agent when Studio sends `studio_url` in the handshake agent entries. Needs a Studio with the `/api/v1/cli/device/` endpoints; an older Studio gets a clear error. Requires a minor release.
+- **Integration skill in the SDK** (PR #165) — The Supervaizer integration skill for coding agents moves from `runwaize/runwaize_skills` to `skills/supervaizer-integration/` and ships with the repository. It interviews the developer about the mission, job, case and step mapping, then builds the integration topic by topic (parameters, fields, shared resources, cost, human in the loop, guardrail controls, Configure screen, analytics). It holds the process only and points to the guides at docs.runwaize.com, `supervaizer scaffold`, `docs/` and the Hello World example for the contract. `.claude-plugin/marketplace.json` lets Claude Code install it with `/plugin marketplace add supervaize/supervaizer`. The skill is not part of the wheel. `docs/2026_05_SUPERVAIZER_v2.md` documents the `job.configurator` and `job.analytics` surfaces, the `Dashboard` document and the job snapshot keys Studio reads. The skill also covers the Studio side (account, Developer access, API key, registration, workspace authorization, refused registrations), hosting and deployment, artifacts, scheduled start and the billing catalog.
+
+### Changed
+
+- **Integration skill helper and review fixes** (PR #166) — `env-status` prints variable names only. `invoke-action` and `load-surface` fail on a JSON-RPC error. Both commands forward the job, case, step and draft-session ids; `invoke-action` sends no made-up job id. `spec-template` keeps an existing spec file unless `--force`. The cost task is listed only when the spec has a cost. The helper path uses `${CLAUDE_SKILL_DIR}`; the SDK install step is first and the install id is `supervaizer-integration@supervaizer`.
+- **Production Python refactors** (PR #163) — Agent lifecycle, CLI startup, contracts, authentication, REST routes, deployment, and example jobs use smaller functions. Shared helpers replace repeated decisions. Characterization tests preserve existing payloads, errors, logs, and execution order. All scored production Python functions have CRAP below 10. The documentation generator remains exempt.
+- **Admin and workbench route factories split** (PR #163) — `create_admin_routes` (CRAP 1046) and `create_workbench_routes` (CRAP 1104) held every handler as a nested closure. Handlers are now `AdminHandlers` methods and module-level workbench functions, registered from route tables; the OpenAPI schema is unchanged. Shared helpers replace copied filter/sort/paginate, status-update, step-validation and error-to-500 code. `set_server_start_time`, `SERVER_START_TIME` and the `EntityFilter` model were unused and are removed. Internal module only, no public API change.
+- **`just gitnexus-refresh`** (PR #169) — Refreshes the local GitNexus index with `analyze --index-only` so AGENTS.md, CLAUDE.md and the skills are not rewritten. Skips quietly when GitNexus is not installed. Tooling only, no package change.
+- **Dependencies** — `uv.lock`: `pyasn1` 0.6.5 (PR #164). GitHub Actions: `actions/setup-python` 7.1.0 (PR #162), `astral-sh/setup-uv` 10.3.2 (PR #161), `trufflesecurity/trufflehog` 3.99.7 (PR #160), `pypa/gh-action-pypi-publish` 1.14.3 (PR #159). No runtime change.
+
+### Fixed
+
+- **Workbench job monitor returned 500** (PR #163) — `workbench_monitor.html` used `x is not none if x is defined else false`, which Jinja 3.1 parses as a test argument, so `GET /manage/agents/<slug>/workbench/jobs/<job_id>` raised `TemplateSyntaxError` for every existing job. The condition is now `x is defined and x is not none`; a test compiles every admin template.
+- **Docs copied to docs.runwaize.com broke the site build** (PR #168) — `just generate-docs` copies `docs/` and the model reference into supervaize-doc; the site uses `onBrokenLinks: "throw"`. `tools/gen_model_docs.py` now rewrites in-repo links to sibling paths or `https://github.com/supervaize/supervaizer/blob/main/...` (tree for folders), and escapes `{`/`}` outside inline code in model field descriptions so MDX does not treat them as expressions. `tests/test_gen_model_docs.py` covers the transformations. `docs/2026_05_SUPERVAIZER_v2.md` documents `type: "file"` fields on case awaiting steps and in `job.configurator` `Form` components (Studio `useConfiguratorFileFields`). Tooling and docs only until the next `just generate-docs` at release.
+
+### Tests
+
+`uv run just test-cov -p no:sugar -q`
+
+| Status     | Count |
+| ---------- | ----- |
+| ✅ Passed  | 1601  |
+| 🤔 Skipped | 0     |
+| 🔴 Failed  | 0     |
+| ⏱️ in      | 65s   |
 
 | Metric                   | Before (`5ad84c6`)                     | After (`97ea54f`)                      |
 | ------------------------ | -------------------------------------- | -------------------------------------- |
@@ -39,6 +136,29 @@ All notable changes to this project will be documented in this file.
 | `src` + `tools` coverage | 74.4% (9,415 statements, 2,413 missed) | 85.4% (9,475 statements, 1,380 missed) |
 | `src` only coverage      | 82.0% (1,541 missed)                   | 94.1% (508 missed)                     |
 | `tools` only coverage    | 0% (872 statements)                    | 0% (872 statements)                    |
+
+Coverage table (PR #169) compares the tree before and after the CRAP refactor (#163).
+
+## [1.10.0] - 2026-10-30
+
+### Added
+
+- **Agent billable consumption** (PR #155) — `Agent(billing_catalog=[...])` and `AgentRegistrationContract.billing_catalog` (`BillingCatalogItem`: `sku` of 1 to 64 characters matching `^[a-z0-9_]+$` and unique in the list, `unit` of 1 to 32 characters, `description` of at most 255) are sent only when set, so an agent without a catalog registers with the same keys as before. `Account.report_consumption(records, *, agent_slug, workspace_id=None)` and `report_consumption_sync` post a `ConsumptionReport` (`agent_slug`, 1 to 200 `BillableConsumption` records) to `/w/<workspace>/api/v1/billing/consumption/` with the `workspace` header set to the same workspace, and return one `ConsumptionReceipt` (`accepted`, `duplicate`, or `rejected` with a `reason`) per record, in order, parsed through `ConsumptionReportResponse`. `quantity` and `agent_cost_usd` are `Decimal` values sent as strings; `occurred_at` must be timezone-aware. Transport errors and whole-batch `400`/`403` are re-raised like `send_event`; local mode accepts every record without HTTP. `HELLO_WORLD_BILLING_CATALOG` in the Hello World example shows a one-SKU catalog. See `docs/2026_10_BILLABLE_CONSUMPTION.md`. Requires a minor release.
+
+### Changed
+
+- **`just ship-reconcile` takes no arguments** (PR #156) — The recipe only forwarded its own defaults, so the script's repo argument and `--timeout-seconds`/`--poll-seconds` parser are gone. Override with environment variables: `TIMEOUT_SECONDS` (default 1800), `POLL_SECONDS` (default 15), e.g. `TIMEOUT_SECONDS=7200 just ship-reconcile`. The script refuses any argument (exit 2), so a stale command cannot run against a repo it did not name; the repo is fixed to `supervaize/supervaizer`. Tooling only, no package change.
+
+### Tests
+
+`just test`
+
+| Status     | Count |
+| ---------- | ----- |
+| ✅ Passed  | 999   |
+| 🤔 Skipped | 0     |
+| 🔴 Failed  | 0     |
+| ⏱️ in      | 43s   |
 
 ## [1.9.0] - 2026-10-29
 
@@ -1186,4 +1306,4 @@ Test Coverage : [![Test Coverage](https://img.shields.io/badge/Coverage-81%25-br
 > | 🧪 Tests     | 🧑‍🎨 UI/Style            | 🎼 Controller |
 
 
-*Uploaded on 2026-11-06 15:07:19*
+*Uploaded on 2026-12-03 09:02:09*
