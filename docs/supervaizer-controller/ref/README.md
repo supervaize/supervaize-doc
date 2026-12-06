@@ -18,7 +18,7 @@ Supervaizer does not contain agent business logic. Agents declare their resource
 ## Start Here
 
 - [Product feature map](https://github.com/supervaize/supervaizer/blob/main/docs/product/feature-map.md) — workflows, routes, and the pytest that covers each one
-- [Supervaizer v2 concepts](2026_05_SUPERVAIZER_v2.md)
+- [Supervaizer v2 concepts](2026_05_SUPERVAIZER.md)
 - [Protocols: A2A, A2UI, AG-UI, and Supervaizer v2](2026_05_PROTOCOLS.md)
 - [CLI reference](2025_08_CLI.md)
 - [API surfaces and authentication](2025_08_REST_API.md)
@@ -112,16 +112,16 @@ from typing import Any
 from supervaizer import (
     Agent,
     Server,
-    V2ActionRequest,
-    V2SurfaceRequest,
-    build_v2_agent_registration,
+    ActionRequest,
+    SurfaceRequest,
+    build_agent_registration,
 )
 
 agent = Agent(
     name="My Agent",
     version="0.1.0",
     description="My Supervaizer v2 agent.",
-    supervaizer_v2_registration=build_v2_agent_registration(
+    registration=build_agent_registration(
         agent_slug="my-agent",  # must equal Agent.slug, the slugified name
         display_name="My Agent",
         a2ui_catalog_version="my-agent-ui.1",  # bump when your surfaces change
@@ -134,7 +134,7 @@ server = Server(agents=[agent])
 
 
 @server.v2_surface("job.start", agent_slug=agent.slug)
-def job_start_form(request: V2SurfaceRequest) -> dict[str, Any]:
+def job_start_form(request: SurfaceRequest) -> dict[str, Any]:
     return {
         "surface": request.surface,
         "document": {
@@ -149,7 +149,7 @@ def job_start_form(request: V2SurfaceRequest) -> dict[str, Any]:
 
 
 @server.v2_action("job.start", agent_slug=agent.slug)
-def start_job(request: V2ActionRequest) -> dict[str, Any]:
+def start_job(request: ActionRequest) -> dict[str, Any]:
     job_id = request.job_id or "local-job"
     return {
         "status": "ok",
@@ -195,7 +195,7 @@ curl -s http://127.0.0.1:8000/a2a \
 
 | Part | Role |
 | --- | --- |
-| `build_v2_agent_registration` | Declares the `surfaces` Studio can show and the `actions` Studio can call. |
+| `build_agent_registration` | Declares the `surfaces` Studio can show and the `actions` Studio can call. |
 | `@server.v2_surface` | Returns the A2UI document for one declared surface. |
 | `@server.v2_action` | Runs one declared action. Returns `effects` and an optional `job_state` snapshot. |
 
@@ -212,7 +212,7 @@ Add these when you need them:
 - Human review: return a step with `status="awaiting"` and an `awaiting` object. Declare the `case.step.awaiting` surface and the `step.awaiting.submit` action.
 - Business objects: declare `resources=[...]`. The SDK derives the `resource.<id>.<operation>` actions; you register their handlers.
 
-The built-in [Hello World agent](https://github.com/supervaize/supervaizer/blob/main/src/supervaizer/examples/hello_world_agent.py) shows all three. [Supervaizer v2 concepts](2026_05_SUPERVAIZER_v2.md) holds the full model.
+The built-in [Hello World agent](https://github.com/supervaize/supervaizer/blob/main/src/supervaizer/examples/hello_world_agent.py) shows all three. [Supervaizer v2 concepts](2026_05_SUPERVAIZER.md) holds the full model.
 
 ### 5. Connect To Studio
 
@@ -276,7 +276,7 @@ Studio registration remains the trust bootstrap. It owns server identity, public
 
 Failure is a status, not a step kind. Human review is `status="awaiting"` plus an `awaiting` object. Dynamic UI behavior is A2UI local logic or a typed action call, never a callback.
 
-The full model, the standard surface and action ids, and the protocol split are in [docs/2026_05_SUPERVAIZER_v2.md](2026_05_SUPERVAIZER_v2.md) and [docs/2026_05_PROTOCOLS.md](2026_05_PROTOCOLS.md).
+The full model, the standard surface and action ids, and the protocol split are in [docs/2026_05_SUPERVAIZER.md](2026_05_SUPERVAIZER.md) and [docs/2026_05_PROTOCOLS.md](2026_05_PROTOCOLS.md).
 
 ## CLI
 

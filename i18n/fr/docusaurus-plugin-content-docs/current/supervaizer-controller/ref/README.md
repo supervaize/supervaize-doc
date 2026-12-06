@@ -18,7 +18,7 @@ Supervaizer ne contient aucune logique métier d'agent. Les agents déclarent le
 ## Pour commencer {#start-here}
 
 - [Carte des fonctionnalités du produit](https://github.com/supervaize/supervaizer/blob/main/docs/product/feature-map.md) — workflows, routes et le test pytest qui couvre chacun
-- [Concepts de Supervaizer v2](2026_05_SUPERVAIZER_v2.md)
+- [Concepts de Supervaizer v2](2026_05_SUPERVAIZER.md)
 - [Protocoles : A2A, A2UI, AG-UI et Supervaizer v2](2026_05_PROTOCOLS.md)
 - [Référence de la CLI](2025_08_CLI.md)
 - [Surfaces d'API et authentification](2025_08_REST_API.md)
@@ -112,16 +112,16 @@ from typing import Any
 from supervaizer import (
     Agent,
     Server,
-    V2ActionRequest,
-    V2SurfaceRequest,
-    build_v2_agent_registration,
+    ActionRequest,
+    SurfaceRequest,
+    build_agent_registration,
 )
 
 agent = Agent(
     name="My Agent",
     version="0.1.0",
     description="My Supervaizer v2 agent.",
-    supervaizer_v2_registration=build_v2_agent_registration(
+    registration=build_agent_registration(
         agent_slug="my-agent",  # doit être égal à Agent.slug, le nom transformé en slug
         display_name="My Agent",
         a2ui_catalog_version="my-agent-ui.1",  # à incrémenter quand vos surfaces changent
@@ -134,7 +134,7 @@ server = Server(agents=[agent])
 
 
 @server.v2_surface("job.start", agent_slug=agent.slug)
-def job_start_form(request: V2SurfaceRequest) -> dict[str, Any]:
+def job_start_form(request: SurfaceRequest) -> dict[str, Any]:
     return {
         "surface": request.surface,
         "document": {
@@ -149,7 +149,7 @@ def job_start_form(request: V2SurfaceRequest) -> dict[str, Any]:
 
 
 @server.v2_action("job.start", agent_slug=agent.slug)
-def start_job(request: V2ActionRequest) -> dict[str, Any]:
+def start_job(request: ActionRequest) -> dict[str, Any]:
     job_id = request.job_id or "local-job"
     return {
         "status": "ok",
@@ -195,7 +195,7 @@ curl -s http://127.0.0.1:8000/a2a \
 
 | Élément | Rôle |
 | --- | --- |
-| `build_v2_agent_registration` | Déclare les `surfaces` que Studio peut afficher et les `actions` que Studio peut appeler. |
+| `build_agent_registration` | Déclare les `surfaces` que Studio peut afficher et les `actions` que Studio peut appeler. |
 | `@server.v2_surface` | Renvoie le document A2UI d'une surface déclarée. |
 | `@server.v2_action` | Exécute une action déclarée. Renvoie des `effects` et un instantané `job_state` facultatif. |
 
@@ -212,7 +212,7 @@ Ajoutez ces éléments quand vous en avez besoin :
 - Revue humaine : renvoyez une étape avec `status="awaiting"` et un objet `awaiting`. Déclarez la surface `case.step.awaiting` et l'action `step.awaiting.submit`.
 - Objets métier : déclarez `resources=[...]`. Le SDK dérive les actions `resource.<id>.<operation>` ; vous enregistrez leurs gestionnaires.
 
-L'[agent Hello World](https://github.com/supervaize/supervaizer/blob/main/src/supervaizer/examples/hello_world_agent.py) intégré montre les trois. Les [concepts de Supervaizer v2](2026_05_SUPERVAIZER_v2.md) contiennent le modèle complet.
+L'[agent Hello World](https://github.com/supervaize/supervaizer/blob/main/src/supervaizer/examples/hello_world_agent.py) intégré montre les trois. Les [concepts de Supervaizer v2](2026_05_SUPERVAIZER.md) contiennent le modèle complet.
 
 ### 5. Se connecter à Studio {#5-connect-to-studio}
 
@@ -276,7 +276,7 @@ L'enregistrement dans Studio reste l'amorçage de la confiance. Il gère l'ident
 
 L'échec est un statut, pas un type d'étape. La revue humaine est `status="awaiting"` plus un objet `awaiting`. Le comportement dynamique de l'interface est de la logique locale A2UI ou un appel d'action typé, jamais un callback.
 
-Le modèle complet, les identifiants standard de surfaces et d'actions, et la répartition des protocoles se trouvent dans [docs/2026_05_SUPERVAIZER_v2.md](2026_05_SUPERVAIZER_v2.md) et [docs/2026_05_PROTOCOLS.md](2026_05_PROTOCOLS.md).
+Le modèle complet, les identifiants standard de surfaces et d'actions, et la répartition des protocoles se trouvent dans [docs/2026_05_SUPERVAIZER.md](2026_05_SUPERVAIZER.md) et [docs/2026_05_PROTOCOLS.md](2026_05_PROTOCOLS.md).
 
 ## CLI {#cli}
 

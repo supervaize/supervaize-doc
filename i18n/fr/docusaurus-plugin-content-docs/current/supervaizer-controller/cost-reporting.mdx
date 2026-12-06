@@ -26,7 +26,7 @@ Studio n'additionne **pas** les coûts des cases pour obtenir le coût du job. D
 Les coûts sont des nombres en dollars américains.
 
 ```python
-def job_snapshot(job_id: str, request: V2ActionRequest, status: str, cases: list[dict]) -> dict:
+def job_snapshot(job_id: str, request: ActionRequest, status: str, cases: list[dict]) -> dict:
     total_cost = round(sum(step.get("cost", 0) for case in cases for step in case["steps"]), 2)
     return {
         "id": job_id,
@@ -70,15 +70,15 @@ Déclarez un coût de `0` pour une étape gratuite. Un coût manquant et une ét
 Un agent doté d'une configuration guidée peut afficher une estimation avant que l'opérateur confirme. L'estimation est une fourchette, ou elle est inconnue. Ce n'est jamais un faux chiffre exact.
 
 ```python
-from supervaizer import V2CostEstimate
+from supervaizer import CostEstimate
 
-V2CostEstimate(status="estimated", unit="USD per interview", min=12, max=20,
+CostEstimate(status="estimated", unit="USD per interview", min=12, max=20,
                basis="the middle half of the last 40 completed interviews")
 
-V2CostEstimate(status="unknown", basis="fewer than 3 completed interviews yet")
+CostEstimate(status="unknown", basis="fewer than 3 completed interviews yet")
 ```
 
-Renvoyez-la dans le `setup_plan` de votre action `job.start.preview`. [Configuration guidée](controller-setup#guided-setup) montre comment déclarer cette action. Voir « Setup plan and field schema » dans le [guide du SDK](https://github.com/supervaize/supervaizer/blob/main/docs/2026_05_SUPERVAIZER_v2.md#setup-plan-and-field-schema).
+Renvoyez-la dans le `setup_plan` de votre action `job.start.preview`. [Configuration guidée](controller-setup#guided-setup) montre comment déclarer cette action. Voir « Setup plan and field schema » dans le [guide du SDK](https://github.com/supervaize/supervaizer/blob/main/docs/2026_05_SUPERVAIZER.md#setup-plan-and-field-schema).
 
 ## Facturer le travail à l'espace de travail {#bill-the-workspace-for-the-work}
 
@@ -93,7 +93,7 @@ from supervaizer import Agent, BillableConsumption
 agent = Agent(
     name="Research Agent",
     version="1.0.0",
-    supervaizer_v2_registration=registration,
+    registration=registration,
     billing_catalog=[{"sku": "brief", "unit": "brief", "description": "One sourced brief"}],
 )
 
@@ -132,5 +132,5 @@ Un lot contient de 1 à 200 enregistrements. Déclarez le travail quand il est d
 
 ## Référence {#reference}
 
-- Hello World : `STEP_COST` et `_job_snapshot` dans [`agent_v2.py`](https://github.com/supervaize/supervaize_hello_world/blob/main/agent_v2.py).
+- Hello World : `STEP_COST` et `_job_snapshot` dans [`agent_contract.py`](https://github.com/supervaize/supervaize_hello_world/blob/main/agent_contract.py).
 - Pour tracer les coûts dans le temps sous forme de graphique, ajoutez un jeu de données à votre [tableau de bord analytique](job-analytics).

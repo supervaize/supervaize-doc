@@ -132,7 +132,7 @@ _Aucun champ supplémentaire par rapport à la classe parente._
 | `instructions_path` | `str` | 'supervaize_instructions.html' | Chemin où la page d'instructions Supervaize est servie (relatif au chemin de l'agent) |
 | `custom_routes` | `Any` | `None` | FastAPI APIRouter facultatif ; monté sur l'application API à `/api/agents/{slug}/...` |
 | `data_resources` | `list[data_resource.DataResource]` | — | Ressources de données que cet agent expose pour l'accès CRUD de Studio |
-| `supervaizer_v2_registration` | `SupervaizerV2AgentRegistrationContract` | `None` | Contrat d'enregistrement Supervaizer v2 facultatif pour les intégrations Studio A2A/A2UI |
+| `registration` | `AgentRegistrationContract` | `None` | Contrat d'enregistrement Supervaizer v2 facultatif pour les intégrations Studio A2A/A2UI |
 | `v2_methods` | `V2AgentMethods` | `None` | Déclarations facultatives des méthodes Supervaizer v2 au niveau de l'agent |
 
 ### `agent.AgentMethod`

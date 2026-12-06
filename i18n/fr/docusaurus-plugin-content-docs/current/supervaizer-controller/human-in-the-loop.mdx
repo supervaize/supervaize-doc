@@ -34,7 +34,7 @@ La validation humaine est un statut, pas un type d'étape particulier.
 ## 1. Déclarer la surface et l'action {#1-declare-the-surface-and-the-action}
 
 ```python
-registration = build_v2_agent_registration(
+registration = build_agent_registration(
     agent_slug="my-agent",
     display_name="My Agent",
     a2ui_catalog_version="my-agent-ui.1",
@@ -83,8 +83,8 @@ Donnez au `status` du job la valeur `awaiting` tant qu'un case attend. Les champ
 Studio appelle la surface avec le `case_id` et le `step_id` de l'étape en attente.
 
 ```python
-@sv_server.v2_surface("case.step.awaiting", agent_slug=agent.slug)
-def awaiting_form(request: V2SurfaceRequest) -> dict:
+@sv_server.surface("case.step.awaiting", agent_slug=agent.slug)
+def awaiting_form(request: SurfaceRequest) -> dict:
     return {
         "surface": request.surface,
         "document": {
@@ -106,8 +106,8 @@ Montrez à la personne ce sur quoi elle décide. Placez le brouillon, le montant
 ## 4. Traiter la réponse {#4-handle-the-answer}
 
 ```python
-@sv_server.v2_action("step.awaiting.submit", agent_slug=agent.slug)
-def submit_answer(request: V2ActionRequest) -> dict:
+@sv_server.action("step.awaiting.submit", agent_slug=agent.slug)
+def submit_answer(request: ActionRequest) -> dict:
     job_state = JOBS[request.job_id]
     for case in job_state["cases"]:
         if case["id"] == request.case_id:
@@ -156,7 +156,7 @@ Pour afficher le fichier stocké comme une sortie, placez son `file_id` dans la 
  "media_type": "text/markdown", "storage": "studio", "file_id": "<studio file id>"}
 ```
 
-Studio sert cette sortie depuis son propre stockage. Il n'appelle pas votre action `artifact.get`. Voir le [guide du SDK](supervaizer-controller/ref/2026_05_SUPERVAIZER_v2.md).
+Studio sert cette sortie depuis son propre stockage. Il n'appelle pas votre action `artifact.get`. Voir le [guide du SDK](supervaizer-controller/ref/2026_05_SUPERVAIZER.md).
 
 ### Laisser la personne modifier la réponse {#let-the-person-change-the-answer}
 
@@ -164,7 +164,7 @@ Ajoutez `"reopenable": true` à l'objet `awaiting`. Studio permet alors à l'op�
 
 ### Relire un document {#review-a-document}
 
-Pour un texte qu'une personne lit et corrige, la surface peut renvoyer un document `DocumentReview` à la place d'un `Form`. Voir le [guide du SDK](https://github.com/supervaize/supervaizer/blob/main/docs/2026_05_SUPERVAIZER_v2.md#step).
+Pour un texte qu'une personne lit et corrige, la surface peut renvoyer un document `DocumentReview` à la place d'un `Form`. Voir le [guide du SDK](https://github.com/supervaize/supervaizer/blob/main/docs/2026_05_SUPERVAIZER.md#step).
 
 ## Liste de contrôle {#checklist}
 
@@ -176,5 +176,5 @@ Pour un texte qu'une personne lit et corrige, la surface peut renvoyer un docume
 
 ## Référence {#reference}
 
-- Hello World : le case de relecture dans [`agent_v2.py`](https://github.com/supervaize/supervaize_hello_world/blob/main/agent_v2.py) et [`tests/test_hitl.py`](https://github.com/supervaize/supervaize_hello_world/blob/main/tests/test_hitl.py).
+- Hello World : le case de relecture dans [`agent_contract.py`](https://github.com/supervaize/supervaize_hello_world/blob/main/agent_contract.py) et [`tests/test_hitl.py`](https://github.com/supervaize/supervaize_hello_world/blob/main/tests/test_hitl.py).
 - Pour suspendre une étape par une règle de mission et non par votre propre logique, voir [Garde-fous](rule-checkpoints).

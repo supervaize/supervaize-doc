@@ -46,7 +46,7 @@ L'espace de travail a besoin d'un Rule Controller avant qu'un job d'une mission 
 ## 1. Déclarer la capacité {#1-declare-the-capability}
 
 ```python
-registration = build_v2_agent_registration(
+registration = build_agent_registration(
     agent_slug="my-agent",
     display_name="My Agent",
     a2ui_catalog_version="my-agent-ui.1",
@@ -67,7 +67,7 @@ from supervaizer import RuleCheckpointGate
 
 GATES: dict[str, RuleCheckpointGate] = {}
 
-def start_job(request: V2ActionRequest) -> dict:
+def start_job(request: ActionRequest) -> dict:
     job_state = build_job_state(request)
     if "rule_snapshot" in request.input:  # la mission a des règles
         GATES[request.job_id] = RuleCheckpointGate.from_job_start(account, request)
@@ -125,8 +125,8 @@ from supervaizer import RuleCheckpointRecoveryRequired
 from supervaizer.contracts import RuleCheckpointResume
 from supervaizer.rule_controls import resume_rule_checkpoint
 
-@sv_server.v2_action("rule.checkpoint.resume", agent_slug=agent.slug)
-async def resume(request: V2ActionRequest) -> dict:
+@sv_server.action("rule.checkpoint.resume", agent_slug=agent.slug)
+async def resume(request: ActionRequest) -> dict:
     decision = RuleCheckpointResume.model_validate(
         request.input | {"job_id": request.job_id, "case_id": request.case_id, "agent_slug": request.agent_slug}
     )
@@ -155,7 +155,7 @@ Quand l'étape reprend après la réponse, demandez une synchronisation à Studi
 
 Dans ces exemples, la barrière vit en mémoire. Après un redémarrage, l'agent ne peut plus associer une décision, et il doit la rejeter. En production, stockez le `rule_snapshot` avec votre job et reconstruisez la barrière à partir de lui.
 
-Le SDK propose aussi une fonction utilitaire, `Case.run_guarded_step()`, qui exécute toute la séquence et stocke le résultat de chaque phase pour un redémarrage sûr. Voir « Rule checkpoints » dans le [guide du SDK](https://github.com/supervaize/supervaizer/blob/main/docs/2026_05_SUPERVAIZER_v2.md#rule-checkpoints).
+Le SDK propose aussi une fonction utilitaire, `Case.run_guarded_step()`, qui exécute toute la séquence et stocke le résultat de chaque phase pour un redémarrage sûr. Voir « Rule checkpoints » dans le [guide du SDK](https://github.com/supervaize/supervaizer/blob/main/docs/2026_05_SUPERVAIZER.md#rule-checkpoints).
 
 ## Liste de vérification {#checklist}
 
@@ -170,4 +170,4 @@ Le SDK propose aussi une fonction utilitaire, `Case.run_guarded_step()`, qui ex�
 ## Référence {#reference}
 
 - Hello World : [`agent_rules.py`](https://github.com/supervaize/supervaize_hello_world/blob/main/agent_rules.py) et [`tests/test_rule_checkpoints.py`](https://github.com/supervaize/supervaize_hello_world/blob/main/tests/test_rule_checkpoints.py).
-- Guide du SDK : [Rule checkpoints](https://github.com/supervaize/supervaizer/blob/main/docs/2026_05_SUPERVAIZER_v2.md#rule-checkpoints).
+- Guide du SDK : [Rule checkpoints](https://github.com/supervaize/supervaizer/blob/main/docs/2026_05_SUPERVAIZER.md#rule-checkpoints).

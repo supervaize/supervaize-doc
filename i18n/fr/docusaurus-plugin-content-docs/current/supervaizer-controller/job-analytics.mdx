@@ -43,7 +43,7 @@ L'agent n'envoie que des données et des spécifications déclaratives de graphi
 ## Étape 1 : déclarer les jeux de données et la surface {#step-1-declare-the-datasets-and-the-surface}
 
 ```python
-registration = build_v2_agent_registration(
+registration = build_agent_registration(
     agent_slug="hello-world-ai-agent",
     display_name="Hello World AI Agent",
     a2ui_catalog_version="hello-world.0",
@@ -65,8 +65,8 @@ Le SDK en déduit l'action `dataset.hello_cases.query` avec `mutating=False`. En
 
 ```python
 for surface in ("mission.analytics", "job.analytics"):
-    server.register_v2_surface(surface, handle_surface, agent_slug=agent.slug)
-server.register_v2_action("dataset.hello_cases.query", handle_action, agent_slug=agent.slug)
+    server.register_surface(surface, handle_surface, agent_slug=agent.slug)
+server.register_action("dataset.hello_cases.query", handle_action, agent_slug=agent.slug)
 ```
 
 Un jeu de données accepte aussi `auto_surface=True` pour une surface de tableau générée, et un `scope` égal à `workspace`, `mission` ou `job`.
@@ -244,5 +244,5 @@ Un tableau de bord de job doit couvrir tout le job par défaut. Si votre tableau
 ## Référence {#reference}
 
 - [Configurateur de job (écran Configure)](job-configurator)
-- [Guide Supervaizer v2](https://github.com/supervaize/supervaizer/blob/main/docs/2026_05_SUPERVAIZER_v2.md) : jeux de données, tableaux de bord et surfaces.
+- [Guide Supervaizer](https://github.com/supervaize/supervaizer/blob/main/docs/2026_05_SUPERVAIZER.md) : jeux de données, tableaux de bord et surfaces.
 - [Documentation de Vega-Lite](https://vega.github.io/vega-lite/docs/)

@@ -282,7 +282,7 @@ _Aucun champ supplémentaire par rapport à la classe parente._
 
 _Aucun champ supplémentaire par rapport à la classe parente._
 
-### `contracts.SupervaizerV2AgentRegistrationContract`
+### `contracts.AgentRegistrationContract`
 
 **Hérite de :** [`contracts.ContractModel`](#contractscontractmodel)
 
@@ -325,7 +325,7 @@ quelque chose que l'appelant contrôle.
 | `target_field` | `str` | `None` | Identifiant du champ de configuration dont le brouillon est renseigné par le résultat d'une action `help`. |
 | `dry_run` | `bool` | False | Exécution de test définie par son résultat : peut créer des données temporaires côté agent et entraîner un coût de modèle, n'envoie jamais de communication externe et n'apparaît jamais dans les résultats ni dans les compteurs de synchronisation. Omis lorsque la valeur est False. |
 
-### `contracts.V2ActionRequest`
+### `contracts.ActionRequest`
 
 **Hérite de :** [`contracts.ContractModel`](#contractscontractmodel)
 
@@ -346,7 +346,7 @@ quelque chose que l'appelant contrôle.
 | `job_id` | `str` | `None` |  |
 | `case_id` | `str` | `None` |  |
 | `step_id` | `str` | `None` |  |
-| `mission` | `V2MissionContext` | `None` |  |
+| `mission` | `MissionContext` | `None` |  |
 | `workspace_authorization` | `V2VerifiedWorkspaceContext` | `None` |  |
 
 ### `contracts.V2AgentFullDescription`
@@ -658,7 +658,7 @@ Surface canonique du contrôleur annoncée par un serveur Supervaizer.
 | `workspace_id` | `str` | `None` |  |
 | `workspace_slug` | `str` | `None` |  |
 | `mission_id` | `str` | `None` |  |
-| `mission` | `V2MissionContext` | `None` |  |
+| `mission` | `MissionContext` | `None` |  |
 | `agent_slug` | `str` | `None` |  |
 | `request_id` | `str` | `None` |  |
 
@@ -886,7 +886,7 @@ Surface d'import de ressources au format A2UI, consommée par Studio.
 | `action` | `str` | **obligatoire** |  |
 | `label` | `str` | `None` |  |
 
-### `contracts.V2ActionResult`
+### `contracts.ActionResult`
 
 **Hérite de :** [`contracts.ContractModel`](#contractscontractmodel)
 
@@ -898,7 +898,7 @@ Surface d'import de ressources au format A2UI, consommée par Studio.
 | `effects` | `list[contracts.V2Effect]` | — |  |
 | `job_state` | `ForwardRef('V2JobStateSnapshot | None')` | `None` |  |
 | `replay_safety` | `V2ReplaySafetyMetadata` | `None` |  |
-| `setup_plan` | `dict[str, typing.Any]` \| `V2SetupPlan` | `None` |  |
+| `setup_plan` | `dict[str, typing.Any]` \| `SetupPlan` | `None` |  |
 | `draft` | `V2FieldDraft` | `None` |  |
 | `dry_run` | `V2DryRunOutcome` | `None` |  |
 
@@ -978,7 +978,7 @@ Surface d'import de ressources au format A2UI, consommée par Studio.
 | `label` | `str` | **obligatoire** |  |
 | `type` | `str` | 'boolean' |  |
 | `required` | `bool` | False |  |
-| `item_fields` | `list[supervaizer.contracts.V2SetupFieldDefinition]` | `None` |  |
+| `item_fields` | `list[supervaizer.contracts.SetupFieldDefinition]` | `None` |  |
 | `default` | `Any` | `None` |  |
 | `description` | `str` | `None` |  |
 | `placeholder` | `str` | `None` |  |
@@ -1057,7 +1057,7 @@ Surface d'import de ressources au format A2UI, consommée par Studio.
 | `scope` | `Literal['workspace', 'mission']` | **obligatoire** |  |
 | `title` | `str` | **obligatoire** |  |
 
-### `contracts.V2CostEstimate`
+### `contracts.CostEstimate`
 
 **Hérite de :** [`contracts.ContractModel`](#contractscontractmodel)
 
@@ -1151,7 +1151,7 @@ Ce qu'une action en mode dry-run a laissé derrière elle.
 |---|---|---|---|
 | `expires_at` | `datetime` | `None` |  |
 | `deletable` | `bool` | **obligatoire** |  |
-| `cost_incurred` | `V2CostEstimate` | `None` |  |
+| `cost_incurred` | `CostEstimate` | `None` |  |
 
 ### `contracts.V2Effect`
 
@@ -1267,7 +1267,7 @@ Actions génériques de configuration de job déclarées par l'agent.
 | `start_action` | `str` | 'job.start' |  |
 | `submit_action` | `str` | 'step.awaiting.submit' |  |
 | `action_scopes` | `list[Literal['workspace', 'job', 'case', 'step']]` | — |  |
-| `plan` | `ForwardRef('dict[str, Any] | V2SetupPlan | None')` | `None` |  |
+| `plan` | `ForwardRef('dict[str, Any] | SetupPlan | None')` | `None` |  |
 
 ### `contracts.V2JobSnapshot`
 
@@ -1320,7 +1320,7 @@ Actions génériques de configuration de job déclarées par l'agent.
 
 ### `contracts.V2JobSyncResult`
 
-**Hérite de :** [`contracts.V2ActionResult`](#contractsv2actionresult)
+**Hérite de :** [`contracts.ActionResult`](#contractsv2actionresult)
 
 #### Champs du modèle {#model-fields-77}
 
@@ -1331,7 +1331,7 @@ Actions génériques de configuration de job déclarées par l'agent.
 | `sync_cursor` | `str` | `None` |  |
 | `observed_at` | `str` | `None` |  |
 
-### `contracts.V2MissionContext`
+### `contracts.MissionContext`
 
 **Hérite de :** [`contracts.ContractModel`](#contractscontractmodel)
 
@@ -1429,7 +1429,7 @@ Surcharge d'agent qui monte une surface A2UI sur une vue de ressource complète.
 | `read_only` | `bool` | False |  |
 | `multiline` | `bool` | False |  |
 | `options_source` | `V2ResourceFieldOptionsSource` | `None` |  |
-| `item_fields` | `list[supervaizer.contracts.V2SetupFieldDefinition]` | `None` |  |
+| `item_fields` | `list[supervaizer.contracts.SetupFieldDefinition]` | `None` |  |
 | `default` | `Any` | `None` |  |
 | `description` | `str` | `None` |  |
 | `placeholder` | `str` | `None` |  |
@@ -1465,7 +1465,7 @@ Prise en charge facultative des points de contrôle de règles avant/après de S
 | `phases` | `list[Literal['before', 'after']]` | **obligatoire** |  |
 | `secret_refs` | `list[str]` | — |  |
 
-### `contracts.V2SetupFieldDefinition`
+### `contracts.SetupFieldDefinition`
 
 **Hérite de :** [`contracts.ContractModel`](#contractscontractmodel)
 
@@ -1483,7 +1483,7 @@ une liste de dicts indexés par l'identifiant du champ d'élément, jamais du te
 | `id` | `str` | **obligatoire** |  |
 | `label` | `str` | **obligatoire** |  |
 | `type` | `str` | 'string' |  |
-| `item_fields` | `list[supervaizer.contracts.V2SetupFieldDefinition]` | `None` |  |
+| `item_fields` | `list[supervaizer.contracts.SetupFieldDefinition]` | `None` |  |
 | `required` | `bool` | False |  |
 | `default` | `Any` | `None` |  |
 | `description` | `str` | `None` |  |
@@ -1495,7 +1495,7 @@ une liste de dicts indexés par l'identifiant du champ d'élément, jamais du te
 | `depends_on` | `V2FieldDependsOn` | `None` |  |
 | `validation` | `V2FieldValidation` | `None` |  |
 
-### `contracts.V2SetupPlan`
+### `contracts.SetupPlan`
 
 **Hérite de :** [`contracts.ContractModel`](#contractscontractmodel)
 
@@ -1506,10 +1506,10 @@ Plan de configuration typé ; il se sérialise en `confirmation_required` et `st
 | Champ | Type | Valeur par défaut | Description |
 |---|---|---|---|
 | `confirmation_required` | `bool` | True |  |
-| `steps` | `list[contracts.V2SetupStep]` | — |  |
-| `cost_estimate` | `V2CostEstimate` | `None` |  |
+| `steps` | `list[contracts.SetupStep]` | — |  |
+| `cost_estimate` | `CostEstimate` | `None` |  |
 
-### `contracts.V2SetupStep`
+### `contracts.SetupStep`
 
 **Hérite de :** [`contracts.ContractModel`](#contractscontractmodel)
 
@@ -1521,7 +1521,7 @@ Plan de configuration typé ; il se sérialise en `confirmation_required` et `st
 | `title` | `str` | **obligatoire** |  |
 | `description` | `str` | `None` |  |
 | `status` | `Literal['pending', 'awaiting', 'done', 'skipped']` | 'pending' |  |
-| `fields` | `list[contracts.V2SetupFieldDefinition]` | — |  |
+| `fields` | `list[contracts.SetupFieldDefinition]` | — |  |
 | `help_actions` | `list[str]` | — | Identifiants des actions déclarées avec kind='help' dans l'enregistrement. |
 
 ### `contracts.V2StepSnapshot`
@@ -1571,7 +1571,7 @@ ces identifiants.
 | `label` | `str` | `None` | Courte légende qu'un consommateur peut afficher à la place d'une légende déduite de l'identifiant. Texte brut ; affichage uniquement, jamais utilisé pour une autorisation. |
 | `description` | `str` | `None` | Une ou deux phrases en langage clair qu'un consommateur peut afficher comme texte d'aide, par exemple dans une infobulle. Texte brut ; affichage uniquement, jamais utilisé pour une autorisation. |
 
-### `contracts.V2SurfaceRequest`
+### `contracts.SurfaceRequest`
 
 **Hérite de :** [`contracts.ContractModel`](#contractscontractmodel)
 
@@ -1590,7 +1590,7 @@ ces identifiants.
 | `job_id` | `str` | `None` |  |
 | `case_id` | `str` | `None` |  |
 | `step_id` | `str` | `None` |  |
-| `mission` | `V2MissionContext` | `None` |  |
+| `mission` | `MissionContext` | `None` |  |
 | `workspace_authorization` | `V2VerifiedWorkspaceContext` | `None` |  |
 
 ### `contracts.V2SurfaceResult`
@@ -1702,7 +1702,7 @@ Contexte de requête Studio transmis aux callbacks de DataResource.
 | `workspace_id` | `str` | `None` |  |
 | `workspace_slug` | `str` | `None` |  |
 | `mission_id` | `str` | `None` |  |
-| `mission` | `V2MissionContext` | `None` |  |
+| `mission` | `MissionContext` | `None` |  |
 | `agent_slug` | `str` | **obligatoire** |  |
 | `request_id` | `str` | `None` |  |
 | `workspace_authorization` | `V2VerifiedWorkspaceContext` | `None` |  |

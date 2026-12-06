@@ -4,7 +4,7 @@ Statut : figé. Les noms et les types des champs sont fixés par le gel de contr
 dans le dépôt racine RUNWAIZE,
 `docs/2026-10-28-guided-setup-contract-freeze.md` (2026-10-28). Les modèles
 se trouvent dans `src/supervaizer/contracts.py` et sont documentés dans
-`2026_05_SUPERVAIZER_v2.md` (Introduction, Setup plan and field schema, Help
+`2026_05_SUPERVAIZER.md` (Introduction, Setup plan and field schema, Help
 actions and dry runs, Idempotency).
 
 Travail côté Supervaizer pour le parcours de campagne en libre-service par chat (voir
@@ -29,8 +29,8 @@ agent et Studio.
   `required`. Aujourd'hui, `AgentMethodField` s'arrête au type, aux choix, à la valeur par défaut et au widget.
 - **Plan de configuration typé.** Remplacer le `plan: dict` non typé de la politique de configuration v2
   (`V2JobSetupPolicy.plan`, ligne 663 de `src/supervaizer/contracts.py` avant
-  le gel) et le `V2ActionResult.setup_plan` non typé (ligne 1331 avant le
-  gel) par un modèle d'assistant multi-étapes typé, `V2SetupPlan`. Un dictionnaire reste
+  le gel) et le `ActionResult.setup_plan` non typé (ligne 1331 avant le
+  gel) par un modèle d'assistant multi-étapes typé, `SetupPlan`. Un dictionnaire reste
   accepté et passe sans modification.
 - **Actions d'aide.** Un moyen générique pour un agent d'exposer des actions d'aide au moment de la configuration
   (suggérer, valider) qu'un client peut appeler en cours de configuration et dont
@@ -54,7 +54,7 @@ agent et Studio.
 ## Discipline de contrat {#contract-discipline}
 
 Mettre à jour le producteur et le consommateur dans le même chantier, avec des tests des deux côtés,
-et mettre à jour la documentation du protocole v2 (`2026_05_SUPERVAIZER_v2.md`).
+et mettre à jour la documentation du protocole v2 (`2026_05_SUPERVAIZER.md`).
 
 ## Compatibilité {#compatibility}
 

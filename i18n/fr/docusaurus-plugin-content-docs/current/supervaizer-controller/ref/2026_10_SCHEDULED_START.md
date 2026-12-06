@@ -19,7 +19,7 @@ Sur l'enregistrement d'un agent v2, `capabilities.scheduled_start` est un boolé
 
 Placez-la dans `capabilities`, à côté de `rule_checkpoints`. Ce n'est ni une action ni une surface. L'agent ne gère pas l'horloge : il n'y a donc aucune action `job.schedule` à déclarer.
 
-`build_v2_agent_registration` gagne un paramètre facultatif `scheduled_start: bool = False`. `False` omet la clé. Seul `True` sérialise `"scheduled_start": true`.
+`build_agent_registration` gagne un paramètre facultatif `scheduled_start: bool = False`. `False` omet la clé. Seul `True` sérialise `"scheduled_start": true`.
 
 Quand `scheduled_start` vaut `true`, les capacités finales doivent déclarer `job.start`. Le SDK rejette l'enregistrement dans le cas contraire.
 

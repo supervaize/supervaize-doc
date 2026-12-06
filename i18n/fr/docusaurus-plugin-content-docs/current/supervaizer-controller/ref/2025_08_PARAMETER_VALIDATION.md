@@ -3,7 +3,7 @@
 > **Créé le :** 2025-08-12
 > **Mis à jour le :** 2026-09-25
 
-> **Hérité.** Ces endpoints valident à la demande les champs `AgentMethod` v1 et les valeurs `Parameter` des agents. Les agents Supervaizer v2 valident plutôt dans leur surface `job.start` et dans les gestionnaires d'actions (voir [2026_05_SUPERVAIZER_v2.md](2026_05_SUPERVAIZER_v2.md)).
+> **Hérité.** Ces endpoints valident à la demande les champs `AgentMethod` v1 et les valeurs `Parameter` des agents. Les agents Supervaizer v2 valident plutôt dans leur surface `job.start` et dans les gestionnaires d'actions (voir [2026_05_SUPERVAIZER.md](2026_05_SUPERVAIZER.md)).
 
 ## Deux types de paramètres {#two-parameter-kinds}
 

@@ -12,7 +12,7 @@ SUPERVAIZER utilise plusieurs couches de protocoles. Elles sont liées, mais rem
 | **AG-UI** | Exécution en direct agent-utilisateur : flux d'événements bidirectionnel pour les messages en streaming, les appels d'outils, les mises à jour d'état et les sessions d'agent interactives. | Ne fait pas partie de l'exécution du MVP ; l'enregistrement v2 ne transporte que la métadonnée facultative `ag_ui_version`. |
 | **Supervaizer v2** | Sémantique applicative : jobs, cases, étapes, ressources, jeux de données, surfaces, actions, artefacts et politique de synchronisation et de mode hors ligne. | Implémenté comme le contrat d'opération de Studio, au-dessus d'A2A et d'A2UI. |
 
-Le modèle détaillé de Supervaizer v2 est documenté dans [2026_05_SUPERVAIZER_v2.md](2026_05_SUPERVAIZER_v2.md).
+Le modèle détaillé de Supervaizer v2 est documenté dans [2026_05_SUPERVAIZER.md](2026_05_SUPERVAIZER.md).
 
 ## Protocole Agent-to-Agent (A2A) {#agent-to-agent-a2a-protocol}
 
@@ -30,7 +30,7 @@ SUPERVAIZER implémente une découverte d'agents de type [A2A](https://a2a-proto
 
 ### Extension Supervaizer v2 de l'Agent Card {#supervaizer-v2-agent-card-extension}
 
-Lorsqu'un agent déclare `supervaizer_v2_registration`, son Agent Card A2A inclut une extension `supervaizer.v2`. Studio lit cette extension pour valider la compatibilité des protocoles et découvrir :
+Lorsqu'un agent déclare `registration`, son Agent Card A2A inclut une extension `supervaizer.v2`. Studio lit cette extension pour valider la compatibilité des protocoles et découvrir :
 
 - les versions de protocole épinglées : `supervaizer_contract_version`, `a2a_version`, `a2ui_version`, `ag_ui_version` (facultatif) et `a2ui_catalog_version`, propre à l'agent
 - les URL du contrôleur et la prise en charge des transports

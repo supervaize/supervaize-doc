@@ -12,7 +12,7 @@ SUPERVAIZER uses several protocol layers. They are related, but they do differen
 | **AG-UI** | Live agent-user runtime: bidirectional event flow for streaming messages, tool calls, state updates, and interactive agent sessions. | Not part of the MVP runtime; v2 registration only carries optional `ag_ui_version` metadata. |
 | **Supervaizer v2** | Application semantics: Jobs, Cases, Steps, Resources, Datasets, Surfaces, Actions, Artifacts, and sync/offline policy. | Implemented as the Studio operation contract layered on A2A and A2UI. |
 
-The detailed Supervaizer v2 model is documented in [2026_05_SUPERVAIZER_v2.md](2026_05_SUPERVAIZER_v2.md).
+The detailed Supervaizer v2 model is documented in [2026_05_SUPERVAIZER.md](2026_05_SUPERVAIZER.md).
 
 ## Agent-to-Agent (A2A) Protocol
 
@@ -30,7 +30,7 @@ SUPERVAIZER implements [A2A](https://a2a-protocol.org/)-style agent discovery an
 
 ### Supervaizer v2 Agent Card Extension
 
-When an agent declares `supervaizer_v2_registration`, its A2A Agent Card includes a `supervaizer.v2` extension. Studio reads this extension to validate protocol compatibility and discover:
+When an agent declares `registration`, its A2A Agent Card includes a `supervaizer.v2` extension. Studio reads this extension to validate protocol compatibility and discover:
 
 - pinned protocol versions: `supervaizer_contract_version`, `a2a_version`, `a2ui_version`, optional `ag_ui_version`, and agent-specific `a2ui_catalog_version`
 - controller URLs and transport support

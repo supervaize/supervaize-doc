@@ -38,9 +38,9 @@ Studio montre l'onglet Configure aux utilisateurs qui peuvent gérer la mission 
 Ajoutez la surface à `surfaces`, et ajoutez à `actions` chaque action que votre document lie. Un identifiant d'action seul a la portée job et est mutant, ce dont une liaison de Configurator a besoin.
 
 ```python
-from supervaizer.contracts import build_v2_agent_registration
+from supervaizer.contracts import build_agent_registration
 
-registration = build_v2_agent_registration(
+registration = build_agent_registration(
     agent_slug="hello-world-ai-agent",
     display_name="Hello World AI Agent",
     a2ui_catalog_version="hello-world.0",
@@ -52,9 +52,9 @@ registration = build_v2_agent_registration(
 Enregistrez ensuite les gestionnaires sur le `Server` :
 
 ```python
-server.register_v2_surface("job.configurator", handle_surface, agent_slug=agent.slug)
+server.register_surface("job.configurator", handle_surface, agent_slug=agent.slug)
 for action in ("job.configure", "job.greet"):
-    server.register_v2_action(action, handle_action, agent_slug=agent.slug)
+    server.register_action(action, handle_action, agent_slug=agent.slug)
 ```
 
 :::warning[Les liaisons doivent pointer vers des actions déclarées, de portée job]
@@ -65,7 +65,7 @@ Une nouvelle action modifie les portées de l'autorisation (grant) de l'agent : 
 
 ## Étape 2 : renvoyer le document Configurator {#step-2-return-the-configurator-document}
 
-Le gestionnaire de surface reçoit `job_id`, `mission_id` et un objet `input`. Il renvoie un `V2SurfaceResult` dont le `document` est le Configurator.
+Le gestionnaire de surface reçoit `job_id`, `mission_id` et un objet `input`. Il renvoie un `SurfaceResult` dont le `document` est le Configurator.
 
 ```python
 def handle_surface(request):
@@ -488,5 +488,5 @@ Le test Hello World `test_configurator_sections_readiness_and_primary_action` mo
 
 ## Référence {#reference}
 
-- [Guide Supervaizer v2](https://github.com/supervaize/supervaizer/blob/main/docs/2026_05_SUPERVAIZER_v2.md) : enregistrement, surfaces, actions et `job_state`.
+- [Guide Supervaizer](https://github.com/supervaize/supervaizer/blob/main/docs/2026_05_SUPERVAIZER.md) : enregistrement, surfaces, actions et `job_state`.
 - [Exemple Hello World](https://github.com/supervaize/supervaize_hello_world) : `agent_configurator.py` et `tests/test_configurator.py`.

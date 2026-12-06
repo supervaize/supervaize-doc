@@ -40,18 +40,18 @@ Comme A2UI n'a pas encore atteint la version 1.0, les agents doivent épingler d
 
 ## Enregistrement {#registration}
 
-Un agent déclare la prise en charge de v2 via `supervaizer_v2_registration` sur l'`Agent`.
+Un agent déclare la prise en charge de v2 via `registration` sur l'`Agent`.
 
-La voie recommandée est `build_v2_agent_registration()` :
+La voie recommandée est `build_agent_registration()` :
 
 ```python
 from supervaizer import Agent
 from supervaizer.contracts import (
     V2ResourceDefinition,
-    build_v2_agent_registration,
+    build_agent_registration,
 )
 
-registration = build_v2_agent_registration(
+registration = build_agent_registration(
     agent_slug="research-agent",
     display_name="Research Agent",
     a2ui_catalog_version="research-agent.2026-05-16",
@@ -89,7 +89,7 @@ registration = build_v2_agent_registration(
 agent = Agent(
     name="Research Agent",
     version="1.0.0",
-    supervaizer_v2_registration=registration,
+    registration=registration,
     # v1 fields may still exist during transition in older agents,
     # but new v2 agents should model Studio operation through v2.
 )
@@ -118,7 +118,7 @@ Un agent peut passer `introduction=` à `Agent` (un `V2AgentIntroduction` ou un 
 agent = Agent(
     name="Research Agent",
     version="1.0.0",
-    supervaizer_v2_registration=registration,
+    registration=registration,
     introduction={
         "tagline": "Turns a question into a sourced brief",
         "summary": "Collects sources, drafts a synthesis and asks for review.",
@@ -144,7 +144,7 @@ Le SDK se contente de typer et de borner le contenu. Studio assainit le HTML, y 
 agent = Agent(
     name="Research Agent",
     version="1.0.0",
-    supervaizer_v2_registration=registration,
+    registration=registration,
     full_description={
         "format": "markdown",
         "content": (
@@ -172,7 +172,7 @@ Un agent qui facture son travail peut passer `billing_catalog=` à `Agent` (une 
 agent = Agent(
     name="Research Agent",
     version="1.0.0",
-    supervaizer_v2_registration=registration,
+    registration=registration,
     billing_catalog=[
         {"sku": "brief", "unit": "brief", "description": "One sourced brief"}
     ],
@@ -183,7 +183,7 @@ La liste voyage sous la clé `billing_catalog` de la charge utile d'enregistreme
 
 ### Lancement planifié {#scheduled-start}
 
-Définissez `scheduled_start=True` sur `build_v2_agent_registration()` pour annoncer `capabilities.scheduled_start: true`. La valeur par défaut `False` omet la clé, y compris dans les enregistrements existants. Cette capacité n'est disponible que pour les agents v2. L'enregistrement doit déclarer `job.start` dans ses actions, y compris les actions dérivées de `job_policy.setup`.
+Définissez `scheduled_start=True` sur `build_agent_registration()` pour annoncer `capabilities.scheduled_start: true`. La valeur par défaut `False` omet la clé, y compris dans les enregistrements existants. Cette capacité n'est disponible que pour les agents v2. L'enregistrement doit déclarer `job.start` dans ses actions, y compris les actions dérivées de `job_policy.setup`.
 
 Studio gère la planification et appelle l'action `job.start` existante lorsqu'un déclenchement arrive à échéance. Il envoie la même entrée d'action qu'un lancement manuel, avec un `idempotency_key` stable pour chaque occurrence. Un agent qui annonce le lancement planifié doit renvoyer le job d'origine lorsque Studio réessaie avec la même clé. L'agent ne déclare pas d'action `job.schedule` et n'exécute pas d'horloge.
 
@@ -195,9 +195,9 @@ Les points de contrôle de règles (rule checkpoints) sont une option explicite 
 
 ```python
 from supervaizer import RuleCheckpointGate
-from supervaizer.contracts import V2ActionRequest, build_v2_agent_registration
+from supervaizer.contracts import ActionRequest, build_agent_registration
 
-registration = build_v2_agent_registration(
+registration = build_agent_registration(
     agent_id="research-agent",
     agent_slug="research-agent",
     display_name="Research Agent",
@@ -212,9 +212,9 @@ registration = build_v2_agent_registration(
 
 
 async def perform_step(account, case, start_input):
-    # `start_input` is the full V2ActionRequest received by the controller.
+    # `start_input` is the full ActionRequest received by the controller.
     # Studio supplies the opaque rule_snapshot when this job is governed.
-    job_start = V2ActionRequest.model_validate(start_input)
+    job_start = ActionRequest.model_validate(start_input)
     gate = RuleCheckpointGate.from_job_start(
         account,
         job_start,
@@ -237,7 +237,7 @@ async def perform_step(account, case, start_input):
 
 `Case.run_guarded_step()` signale d'abord le case à Studio, puis demande une décision `before`, n'exécute l'effet qu'après `allow`, demande une décision `after`, et n'avance qu'une fois que cette décision est aussi `allow`. Une décision `pause` attend l'action `rule.checkpoint.resume` du contrôleur ; il n'y a pas d'interrogation. Un `allow` `before` persisté permet de poursuivre l'effet en toute sécurité après un redémarrage. L'assistant enregistre qu'un effet a démarré avant de l'appeler, de sorte que la reprise ne rejoue jamais un effet externe incertain. Lorsqu'une réponse `after` s'est perdue, utilisez `recover_guarded_step()` avec la gate d'origine, le résultat et la fonction de rappel de contexte `after`. Il vérifie que cette fonction produit le même contexte, réessaie uniquement le point de contrôle `after` d'origine, puis avance une seule fois sur `allow`.
 
-`rule_snapshot` et son jeton de point de contrôle sont des entrées opaques du contrôleur. Ne les construisez pas, ne les modifiez pas, ne les journalisez pas et ne les placez pas dans le contexte métier de l'agent. La gate ne publie les points de contrôle que sur `{account.api_url}/api/v1/rule-checkpoints/` ; elle ignore le `checkpoint_url` de l'instantané, de sorte qu'un instantané falsifié ne peut pas envoyer les identifiants du contrôleur à un autre hôte. Une décision `rule.checkpoint.resume` vaut `allow` ou `stop` ; le contrôleur rejette `pause`, et le point de contrôle continue d'attendre. Une gate appartient à un agent, un job et un case, et le contrôleur rejette une reprise destinée à un autre. Un `V2ActionRequest` nomme son agent ; pour un `JobStartRequest` v1, passez `agent_slug` à `RuleCheckpointGate.from_job_start()`. `secret_refs` déclare les chemins dont Studio doit exclure les valeurs du contexte des points de contrôle ; déclarez chaque chemin de secret métier fourni par l'auteur de l'agent. Les identifiants de la plateforme sont exclus par la plateforme et ne doivent jamais être propagés comme des secrets métier déclarés.
+`rule_snapshot` et son jeton de point de contrôle sont des entrées opaques du contrôleur. Ne les construisez pas, ne les modifiez pas, ne les journalisez pas et ne les placez pas dans le contexte métier de l'agent. La gate ne publie les points de contrôle que sur `{account.api_url}/api/v1/rule-checkpoints/` ; elle ignore le `checkpoint_url` de l'instantané, de sorte qu'un instantané falsifié ne peut pas envoyer les identifiants du contrôleur à un autre hôte. Une décision `rule.checkpoint.resume` vaut `allow` ou `stop` ; le contrôleur rejette `pause`, et le point de contrôle continue d'attendre. Une gate appartient à un agent, un job et un case, et le contrôleur rejette une reprise destinée à un autre. Un `ActionRequest` nomme son agent ; pour un `JobStartRequest` v1, passez `agent_slug` à `RuleCheckpointGate.from_job_start()`. `secret_refs` déclare les chemins dont Studio doit exclure les valeurs du contexte des points de contrôle ; déclarez chaque chemin de secret métier fourni par l'auteur de l'agent. Les identifiants de la plateforme sont exclus par la plateforme et ne doivent jamais être propagés comme des secrets métier déclarés.
 
 ## Autorisation d'espace de travail {#workspace-authorization}
 
@@ -266,13 +266,13 @@ Les agents enregistrent des gestionnaires d'actions et de surfaces sur le `Serve
 
 ```python
 from supervaizer import Server
-from supervaizer.contracts import V2ActionRequest, V2ActionResult, V2SurfaceRequest
+from supervaizer.contracts import ActionRequest, ActionResult, SurfaceRequest
 
 server = Server(agents=[agent])
 
 
 @server.v2_surface("job.start", agent_slug="research-agent")
-def load_job_start(request: V2SurfaceRequest) -> dict:
+def load_job_start(request: SurfaceRequest) -> dict:
     return {
         "surface": request.surface,
         "document": {
@@ -286,9 +286,9 @@ def load_job_start(request: V2SurfaceRequest) -> dict:
 
 
 @server.v2_action("job.start", agent_slug="research-agent")
-def start_job(request: V2ActionRequest) -> V2ActionResult:
+def start_job(request: ActionRequest) -> ActionResult:
     topic_id = request.input["topic_id"]
-    return V2ActionResult(
+    return ActionResult(
         status="ok",
         effects=[{"type": "job.started", "data": {"topic_id": topic_id}}],
     )
@@ -456,7 +456,7 @@ Cela évite de reproduire le modèle v1 de fonctions de rappel pour les choix dy
 
 Studio envoie le contexte DataResource dans des en-têtes : `X-Supervaize-Workspace-Id`, `X-Supervaize-Workspace-Slug`, `X-Supervaize-Mission-Id`, `X-Supervaize-Agent-Slug` et `X-Supervaize-Request-Id`. Depuis la version 1.8.0, un appel dans une portée de mission peut aussi envoyer `X-Supervaize-Mission-Metadata` : l'objet JSON `Mission.metadata` de Studio, en UTF-8, encodé en base64url (remplissage facultatif), 4096 octets au plus une fois encodé. Utilisez `build_data_resource_context_headers(..., mission_metadata=...)` pour l'écrire.
 
-Le SDK renseigne `DataResourceContext.mission` (un `V2MissionContext` avec l'`id` issu de `X-Supervaize-Mission-Id` et les `metadata` décodées). Sans l'en-tête de métadonnées, `context.mission` vaut `None`. La route renvoie HTTP 400 et n'appelle pas la fonction de rappel lorsque l'en-tête de métadonnées est présent sans `X-Supervaize-Mission-Id`, ne se décode pas en objet JSON, ou est trop volumineux.
+Le SDK renseigne `DataResourceContext.mission` (un `MissionContext` avec l'`id` issu de `X-Supervaize-Mission-Id` et les `metadata` décodées). Sans l'en-tête de métadonnées, `context.mission` vaut `None`. La route renvoie HTTP 400 et n'appelle pas la fonction de rappel lorsque l'en-tête de métadonnées est présent sans `X-Supervaize-Mission-Id`, ne se décode pas en objet JSON, ou est trop volumineux.
 
 L'en-tête n'est pas signé. Utilisez les métadonnées de mission pour restreindre les résultats, pas comme frontière d'accès.
 
@@ -492,7 +492,7 @@ Les surfaces `mission.analytics` et `job.analytics` renvoient un document A2UI `
 Exemple :
 
 ```python
-registration = build_v2_agent_registration(
+registration = build_agent_registration(
     # ...
     datasets=[
         {
@@ -585,22 +585,22 @@ Les requêtes d'action incluent `request_id`, `actor`, `workspace`, `mission_id`
 
 ### Contexte de mission {#mission-context}
 
-Depuis la version 1.8.0, `V2ActionRequest` et `V2SurfaceRequest` ont un champ facultatif `mission` (`V2MissionContext` : `id`, `name`, `metadata`). `metadata` est l'objet JSON `Mission.metadata` de Studio. Le SDK le transporte sans lire ses clés ; l'agent est propriétaire de toute convention à l'intérieur (par exemple, Agent Interviewer lit `metadata.filter.contact`). La validation exige `mission.id == mission_id` et refuse un `metadata` qui n'est pas un objet JSON, y compris une chaîne encodée en JSON. Studio envoie les métadonnées de mission courantes à chaque requête. Les agents ne doivent pas les mettre en cache dans le job.
+Depuis la version 1.8.0, `ActionRequest` et `SurfaceRequest` ont un champ facultatif `mission` (`MissionContext` : `id`, `name`, `metadata`). `metadata` est l'objet JSON `Mission.metadata` de Studio. Le SDK le transporte sans lire ses clés ; l'agent est propriétaire de toute convention à l'intérieur (par exemple, Agent Interviewer lit `metadata.filter.contact`). La validation exige `mission.id == mission_id` et refuse un `metadata` qui n'est pas un objet JSON, y compris une chaîne encodée en JSON. Studio envoie les métadonnées de mission courantes à chaque requête. Les agents ne doivent pas les mettre en cache dans le job.
 
 ### Métadonnées d'action {#action-metadata}
 
 Depuis la version 1.6.0, `capabilities.actions` est sérialisé comme une liste d'objets `V2ActionDefinition`, chacun avec `id`, `mutating` (l'invocation modifie-t-elle l'état côté agent ?) et `scope` (`workspace`, `mission` ou `job`). Les consommateurs autorisent et regroupent les actions à partir de ces métadonnées au lieu de rechercher des motifs dans les identifiants.
 
-- Les chaînes simples sont toujours acceptées dans `build_v2_agent_registration(actions=...)` et sont converties en `mutating=True, scope="job"`, la lecture la plus restrictive par défaut.
+- Les chaînes simples sont toujours acceptées dans `build_agent_registration(actions=...)` et sont converties en `mutating=True, scope="job"`, la lecture la plus restrictive par défaut.
 - Les actions dérivées héritent des métadonnées de leur définition : les opérations de ressource prennent `V2ResourceDefinition.scope` et restent `mutating=True` sauf déclaration contraire, les requêtes de jeux de données sont `mutating=False`, `job_policy.setup.preview_action` est `mutating=False`, et les actions de liaison d'espace de travail ont la portée `workspace`.
 - L'ordre de priorité est explicite > dérivé > simple : un `V2ActionDefinition` explicite dans `actions=` remplace les métadonnées dérivées, quelle que soit sa position, et la première mention fixe l'ordre.
-- `job_policy.setup` (`V2JobSetupPolicy`) déclare `preview_action`, `start_action` et `submit_action` (par défaut `job.start.preview`, `job.start`, `step.awaiting.submit`), les `action_scopes` auxquelles ils s'appliquent (vide par défaut) et un `plan`. `V2ActionResult.setup_plan` renvoie le plan à Studio. Les deux acceptent un `V2SetupPlan` ou un dict : un dict passe tel quel ; un `V2SetupPlan` est sérialisé en `confirmation_required` (`true` par défaut), `steps[]` et un `cost_estimate` facultatif. Voir [Plan de configuration et schéma de champ](#setup-plan-and-field-schema).
+- `job_policy.setup` (`V2JobSetupPolicy`) déclare `preview_action`, `start_action` et `submit_action` (par défaut `job.start.preview`, `job.start`, `step.awaiting.submit`), les `action_scopes` auxquelles ils s'appliquent (vide par défaut) et un `plan`. `ActionResult.setup_plan` renvoie le plan à Studio. Les deux acceptent un `SetupPlan` ou un dict : un dict passe tel quel ; un `SetupPlan` est sérialisé en `confirmation_required` (`true` par défaut), `steps[]` et un `cost_estimate` facultatif. Voir [Plan de configuration et schéma de champ](#setup-plan-and-field-schema).
 
 ### Plan de configuration et schéma de champ {#setup-plan-and-field-schema}
 
-Un `V2SetupPlan` est la forme typée de `job_policy.setup.plan` et de `V2ActionResult.setup_plan`. Chaque `V2SetupStep` a un `id` (unique dans le plan), un `title` (120 caractères au plus), une `description` facultative (300 au plus), un `status` (`pending` par défaut, `awaiting`, `done`, `skipped`), des `fields` et des `help_actions`. Chaque id de `help_actions` doit être déclaré dans `capabilities.actions` avec `kind="help"` ; le validateur d'enregistrement le vérifie une fois les actions déclarées et dérivées fusionnées.
+Un `SetupPlan` est la forme typée de `job_policy.setup.plan` et de `ActionResult.setup_plan`. Chaque `SetupStep` a un `id` (unique dans le plan), un `title` (120 caractères au plus), une `description` facultative (300 au plus), un `status` (`pending` par défaut, `awaiting`, `done`, `skipped`), des `fields` et des `help_actions`. Chaque id de `help_actions` doit être déclaré dans `capabilities.actions` avec `kind="help"` ; le validateur d'enregistrement le vérifie une fois les actions déclarées et dérivées fusionnées.
 
-`V2SetupFieldDefinition` décrit une saisie. `V2AwaitingFieldDefinition` et `V2ResourceFieldDefinition` acceptent les mêmes clés facultatives ; les clés non définies restent hors du flux, de sorte que les enregistrements existants se sérialisent comme avant.
+`SetupFieldDefinition` décrit une saisie. `V2AwaitingFieldDefinition` et `V2ResourceFieldDefinition` acceptent les mêmes clés facultatives ; les clés non définies restent hors du flux, de sorte que les enregistrements existants se sérialisent comme avant.
 
 | Clé | Règle |
 | --- | --- |
@@ -616,18 +616,18 @@ Un `V2SetupPlan` est la forme typée de `job_policy.setup.plan` et de `V2ActionR
 | `depends_on` | `{"field": "<parent id>", "in": [<stringified parent values>]}` ; le champ n'est actif que tant que la valeur du parent figure dans la liste, et les parents s'enchaînent |
 | `validation` | `V2FieldValidation` : `min_length`, `max_length`, `pattern` conviennent à `string`, `text` et aux types inconnus ; `min`, `max` conviennent à `integer` et `number` ; `min_items`, `max_items` conviennent à `multi_select` et `list` ; `message` remplace l'erreur générique. Une règle qui ne convient pas au type du champ est rejetée. |
 
-`V2CostEstimate` porte `status` (`estimated` ou `unknown`), `unit` (un libellé libre comme `USD`, `tokens` ou `credits`, affiché tel quel), `min`, `max` (au moins `min`, tous deux au moins 0) et `basis` (texte brut, 300 caractères au plus). Avec `status="unknown"`, `unit`, `min` et `max` doivent être absents. Les clients affichent une fourchette ou « inconnu », jamais un nombre unique.
+`CostEstimate` porte `status` (`estimated` ou `unknown`), `unit` (un libellé libre comme `USD`, `tokens` ou `credits`, affiché tel quel), `min`, `max` (au moins `min`, tous deux au moins 0) et `basis` (texte brut, 300 caractères au plus). Avec `status="unknown"`, `unit`, `min` et `max` doivent être absents. Les clients affichent une fourchette ou « inconnu », jamais un nombre unique.
 
 ```python
-from supervaizer import V2CostEstimate, V2SetupFieldDefinition, V2SetupPlan, V2SetupStep
+from supervaizer import CostEstimate, SetupFieldDefinition, SetupPlan, SetupStep
 
-plan = V2SetupPlan(
+plan = SetupPlan(
     steps=[
-        V2SetupStep(
+        SetupStep(
             id="scope",
             title="Scope",
             fields=[
-                V2SetupFieldDefinition(
+                SetupFieldDefinition(
                     id="goal",
                     label="Goal",
                     type="text",
@@ -635,7 +635,7 @@ plan = V2SetupPlan(
                     min_rows=4,
                     required=True,
                 ),
-                V2SetupFieldDefinition(
+                SetupFieldDefinition(
                     id="mode",
                     label="Mode",
                     type="select",
@@ -644,7 +644,7 @@ plan = V2SetupPlan(
                         {"value": "custom", "label": "Custom"},
                     ],
                 ),
-                V2SetupFieldDefinition(
+                SetupFieldDefinition(
                     id="budget",
                     label="Budget",
                     type="number",
@@ -655,11 +655,11 @@ plan = V2SetupPlan(
             help_actions=["goal.suggest"],
         )
     ],
-    cost_estimate=V2CostEstimate(
+    cost_estimate=CostEstimate(
         status="estimated", unit="credits", min=5, max=20, basis="for 50 runs"
     ),
 )
-registration = build_v2_agent_registration(
+registration = build_agent_registration(
     ...,
     actions=[
         {
@@ -686,9 +686,9 @@ Deux comportements de Studio s'appliquent à ces champs :
 - `target_field` : l'id du champ de configuration dont le résultat remplit le brouillon. Autorisé uniquement avec `kind="help"`.
 - `dry_run` : `False` par défaut. Une action d'essai à blanc est un test défini par son résultat, pas par l'endroit où elle stocke les données. Elle PEUT créer des données temporaires côté agent et PEUT engendrer un coût de modèle. Elle NE DOIT envoyer AUCUNE communication externe. Elle NE DOIT PAS apparaître dans les résultats, les jeux de données, les tableaux de bord ni les décomptes de `job.sync`.
 
-Une action d'aide reçoit `input = {"field": "<target field id>", "values": {<current draft values>}}` et répond avec `V2ActionResult.draft` (`V2FieldDraft`) : `field`, `value` (la valeur proposée, `None` pour une simple vérification) et `suggestions` (`V2Suggestion` : `message`, `severity` `info`, `warning` ou `error`, `field` et `proposed_value` facultatifs). Studio affiche `value` comme un brouillon modifiable du champ cible et ne l'applique jamais de lui-même. Pour un champ `list`, `draft.value` a la forme de valeur du champ : une liste de dicts indexés par id de champ d'élément.
+Une action d'aide reçoit `input = {"field": "<target field id>", "values": {<current draft values>}}` et répond avec `ActionResult.draft` (`V2FieldDraft`) : `field`, `value` (la valeur proposée, `None` pour une simple vérification) et `suggestions` (`V2Suggestion` : `message`, `severity` `info`, `warning` ou `error`, `field` et `proposed_value` facultatifs). Studio affiche `value` comme un brouillon modifiable du champ cible et ne l'applique jamais de lui-même. Pour un champ `list`, `draft.value` a la forme de valeur du champ : une liste de dicts indexés par id de champ d'élément.
 
-Une action d'essai à blanc répond avec `V2ActionResult.dry_run` (`V2DryRunOutcome`) : `expires_at`, `deletable` et `cost_incurred` (un `V2CostEstimate`, affiché lorsqu'il est présent). Studio signale distinctement les actions d'essai à blanc.
+Une action d'essai à blanc répond avec `ActionResult.dry_run` (`V2DryRunOutcome`) : `expires_at`, `deletable` et `cost_incurred` (un `CostEstimate`, affiché lorsqu'il est présent). Studio signale distinctement les actions d'essai à blanc.
 
 ```python
 actions = [
@@ -702,7 +702,7 @@ actions = [
 Les surfaces et les actions peuvent porter un `label` (un intitulé) et une `description` (un texte d'aide en langage courant, comme une info-bulle) facultatifs, afin que Studio puisse afficher les propres termes de l'agent sur les boutons qu'il génère pour elles. Les deux sont du texte brut, de 300 caractères au plus, et servent uniquement à l'affichage : ils ne sont jamais une entrée d'autorisation.
 
 ```python
-registration = build_v2_agent_registration(
+registration = build_agent_registration(
     ...,
     surfaces=[
         "case.step.detail",
@@ -751,7 +751,7 @@ Comportement recommandé :
 
 La confirmation d'une configuration (`job.start`) doit pouvoir être réessayée sans risque. Ces règles font partie du contrat v2 ; elles n'ajoutent aucun champ.
 
-- La **clé d'opération** est `V2ActionRequest.idempotency_key`. Le `job_setup` de Studio l'exige déjà à la prévisualisation et à la confirmation ; elle garde la même valeur pour la prévisualisation, la confirmation et chaque nouvel essai.
+- La **clé d'opération** est `ActionRequest.idempotency_key`. Le `job_setup` de Studio l'exige déjà à la prévisualisation et à la confirmation ; elle garde la même valeur pour la prévisualisation, la confirmation et chaque nouvel essai.
 - Les **identités** sont `mission_id` et `job_id`, attribuées par Studio avant la confirmation et envoyées sans changement à chaque nouvel essai.
 - Règles de l'agent pour `job.start` : même clé + mêmes identités → renvoyer le résultat d'origine, ne rien créer. Même clé + entrée ou identités différentes → `status: "error"` avec `errors[0].code = "idempotency_conflict"`. Le résultat définit `replay_safety.strictly_idempotent_response = True`.
 - Règles du client après un résultat incertain (délai dépassé, jeton expiré) : réutiliser la même clé et les mêmes identités. Ne jamais créer de nouvelle clé pour un nouvel essai. Résoudre l'issue avant de proposer une nouvelle configuration.
@@ -793,7 +793,7 @@ Les nouveaux agents doivent modéliser l'intégration à Studio via v2 dès le d
 
 ## Liste de contrôle minimale pour un agent v2 {#minimal-checklist-for-a-v2-agent}
 
-- Déclarez `supervaizer_v2_registration`.
+- Déclarez `registration`.
 - Définissez `a2ui_catalog_version`. `a2ui_version` et `a2a_version` prennent par défaut les versions épinglées par le SDK.
 - Déclarez au moins une surface, en général `job.start`.
 - Enregistrez `job.start`.

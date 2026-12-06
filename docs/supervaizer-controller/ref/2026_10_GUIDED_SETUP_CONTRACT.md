@@ -4,7 +4,7 @@ Status: frozen. Field names and types are fixed by the approved contract
 freeze in the RUNWAIZE root repo,
 `docs/2026-10-28-guided-setup-contract-freeze.md` (2026-10-28). The models
 live in `src/supervaizer/contracts.py` and are documented in
-`2026_05_SUPERVAIZER_v2.md` (Introduction, Setup plan and field schema, Help
+`2026_05_SUPERVAIZER.md` (Introduction, Setup plan and field schema, Help
 actions and dry runs, Idempotency).
 
 Supervaizer-side work for the self-service campaign chat flow (see
@@ -29,8 +29,8 @@ agent and Studio.
   `required`. Today `AgentMethodField` stops at type, choices, default, widget.
 - **Typed setup plan.** Replace the untyped `plan: dict` in the v2 setup policy
   (`V2JobSetupPolicy.plan`, line 663 of `src/supervaizer/contracts.py` before
-  the freeze) and the untyped `V2ActionResult.setup_plan` (line 1331 before the
-  freeze) with a typed multi-step wizard model, `V2SetupPlan`. A dict is still
+  the freeze) and the untyped `ActionResult.setup_plan` (line 1331 before the
+  freeze) with a typed multi-step wizard model, `SetupPlan`. A dict is still
   accepted and passes through untouched.
 - **Help actions.** A generic way for an agent to expose setup-time help
   actions (suggest, validate) that a client can call mid-setup and whose
@@ -54,7 +54,7 @@ agent and Studio.
 ## Contract discipline
 
 Update producer and consumer in the same workstream, with tests on both sides,
-and update the v2 protocol docs (`2026_05_SUPERVAIZER_v2.md`).
+and update the v2 protocol docs (`2026_05_SUPERVAIZER.md`).
 
 ## Compatibility
 

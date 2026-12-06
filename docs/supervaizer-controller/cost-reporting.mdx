@@ -26,7 +26,7 @@ Studio does **not** add the case costs up into the job cost. Report the job tota
 Costs are numbers in US dollars.
 
 ```python
-def job_snapshot(job_id: str, request: V2ActionRequest, status: str, cases: list[dict]) -> dict:
+def job_snapshot(job_id: str, request: ActionRequest, status: str, cases: list[dict]) -> dict:
     total_cost = round(sum(step.get("cost", 0) for case in cases for step in case["steps"]), 2)
     return {
         "id": job_id,
@@ -70,15 +70,15 @@ Report a cost of `0` for a step that is free. A missing cost and a free step loo
 An agent with a guided setup can show an estimate before the operator confirms. The estimate is a range, or it is unknown. It is never a false exact number.
 
 ```python
-from supervaizer import V2CostEstimate
+from supervaizer import CostEstimate
 
-V2CostEstimate(status="estimated", unit="USD per interview", min=12, max=20,
+CostEstimate(status="estimated", unit="USD per interview", min=12, max=20,
                basis="the middle half of the last 40 completed interviews")
 
-V2CostEstimate(status="unknown", basis="fewer than 3 completed interviews yet")
+CostEstimate(status="unknown", basis="fewer than 3 completed interviews yet")
 ```
 
-Return it in the `setup_plan` of your `job.start.preview` action. [Guided setup](controller-setup#guided-setup) shows how to declare that action. See "Setup plan and field schema" in the [SDK guide](https://github.com/supervaize/supervaizer/blob/main/docs/2026_05_SUPERVAIZER_v2.md#setup-plan-and-field-schema).
+Return it in the `setup_plan` of your `job.start.preview` action. [Guided setup](controller-setup#guided-setup) shows how to declare that action. See "Setup plan and field schema" in the [SDK guide](https://github.com/supervaize/supervaizer/blob/main/docs/2026_05_SUPERVAIZER.md#setup-plan-and-field-schema).
 
 ## Bill the workspace for the work
 
@@ -93,7 +93,7 @@ from supervaizer import Agent, BillableConsumption
 agent = Agent(
     name="Research Agent",
     version="1.0.0",
-    supervaizer_v2_registration=registration,
+    registration=registration,
     billing_catalog=[{"sku": "brief", "unit": "brief", "description": "One sourced brief"}],
 )
 
@@ -113,15 +113,7 @@ account.report_consumption_sync(
 )
 ```
 
-The `idempotency_key` makes a repeated report count once. This needs Supervaizer 1.10 or later.
-
-The call returns one receipt for each record, in the order sent:
-
-- `accepted`: Studio booked the record.
-- `duplicate`: Studio has this `idempotency_key` already. Nothing is booked twice.
-- `rejected`: Studio booked nothing. `reason` says why. A rejection is final: do not send the record again.
-
-A batch holds 1 to 200 records. Report the work when it is final. Studio has no update or delete for a record. The full contract is in [Billable consumption](ref/2026_10_BILLABLE_CONSUMPTION.md).
+The `idempotency_key` makes a repeated report count once. This needs Supervaizer 1.10 or later. The records, the receipts and the retry rules are in the [billable consumption reference](https://github.com/supervaize/supervaizer/blob/main/docs/2026_10_BILLABLE_CONSUMPTION.md).
 
 ## Checklist
 
@@ -132,5 +124,5 @@ A batch holds 1 to 200 records. Report the work when it is final. Studio has no 
 
 ## Reference
 
-- Hello World: `STEP_COST` and `_job_snapshot` in [`agent_v2.py`](https://github.com/supervaize/supervaize_hello_world/blob/main/agent_v2.py).
+- Hello World: `STEP_COST` and `_job_snapshot` in [`agent_contract.py`](https://github.com/supervaize/supervaize_hello_world/blob/main/agent_contract.py).
 - To chart costs over time, add a dataset to your [analytics dashboard](job-analytics).
