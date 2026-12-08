@@ -19,6 +19,11 @@ const sidebars: SidebarsConfig = {
       items: [
         {
           type: "doc",
+          id: "supervaizer-controller/upgrade-to-2-0",
+          label: "Upgrade to 2.0",
+        },
+        {
+          type: "doc",
           id: "supervaizer-controller/quickstart",
           label: "Quick Start",
         },

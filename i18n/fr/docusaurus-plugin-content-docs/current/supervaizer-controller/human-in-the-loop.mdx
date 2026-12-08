@@ -156,7 +156,7 @@ Pour afficher le fichier stocké comme une sortie, placez son `file_id` dans la 
  "media_type": "text/markdown", "storage": "studio", "file_id": "<studio file id>"}
 ```
 
-Studio sert cette sortie depuis son propre stockage. Il n'appelle pas votre action `artifact.get`. Voir le [guide du SDK](supervaizer-controller/ref/2026_05_SUPERVAIZER.md).
+Studio sert cette sortie depuis son propre stockage. Il n'appelle pas votre action `artifact.get`. Voir le [guide du SDK](supervaizer-controller/ref/2026_05_SUPERVAIZER_v2.md).
 
 ### Laisser la personne modifier la réponse {#let-the-person-change-the-answer}
 
@@ -164,7 +164,7 @@ Ajoutez `"reopenable": true` à l'objet `awaiting`. Studio permet alors à l'op�
 
 ### Relire un document {#review-a-document}
 
-Pour un texte qu'une personne lit et corrige, la surface peut renvoyer un document `DocumentReview` à la place d'un `Form`. Voir le [guide du SDK](https://github.com/supervaize/supervaizer/blob/main/docs/2026_05_SUPERVAIZER.md#step).
+Pour un texte qu'une personne lit et corrige, la surface peut renvoyer un document `DocumentReview` à la place d'un `Form`. Voir le [guide du SDK](https://github.com/supervaize/supervaizer/blob/main/docs/2026_05_SUPERVAIZER_v2.md#step).
 
 ## Liste de contrôle {#checklist}
 
@@ -176,5 +176,5 @@ Pour un texte qu'une personne lit et corrige, la surface peut renvoyer un docume
 
 ## Référence {#reference}
 
-- Hello World : le case de relecture dans [`agent_contract.py`](https://github.com/supervaize/supervaize_hello_world/blob/main/agent_contract.py) et [`tests/test_hitl.py`](https://github.com/supervaize/supervaize_hello_world/blob/main/tests/test_hitl.py).
+- Hello World : le case de relecture dans [`agent_v2.py`](https://github.com/supervaize/supervaize_hello_world/blob/main/agent_v2.py) et [`tests/test_hitl.py`](https://github.com/supervaize/supervaize_hello_world/blob/main/tests/test_hitl.py).
 - Pour suspendre une étape par une règle de mission et non par votre propre logique, voir [Garde-fous](rule-checkpoints).

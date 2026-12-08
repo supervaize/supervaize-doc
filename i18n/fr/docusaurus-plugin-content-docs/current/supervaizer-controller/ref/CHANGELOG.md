@@ -6,406 +6,581 @@ Toutes les modifications notables de ce projet sont consignées dans ce fichier.
 
 ## [Non publié] {#unreleased}
 
-### Ajouté {#added}
+## [2.0.0] - 2026-12-08
 
-- **`supervaizer login`** — Connecte un développeur à Studio depuis le terminal avec une autorisation d'appareil : la commande affiche une page d'approbation et un code, le développeur se connecte ou s'inscrit dans le navigateur (Google compris) puis approuve, et la commande écrit les trois variables `SUPERVAIZE_*` et les trois variables `SUPERVAIZER_WORKSPACE_AUTH_*` dans un fichier d'environnement (`.env` par défaut). Elle affiche uniquement les noms de variables, jamais une valeur. `supervaizer start --env-file <file>` charge un tel fichier avant le script de contrôle. Après un enregistrement, le journal de démarrage affiche la page Studio de chaque agent lorsque Studio l'envoie (`studio_url` dans les entrées d'agent de la prise de contact). Nécessite un Studio qui expose les points de terminaison `/api/v1/cli/device/` ; un Studio plus ancien renvoie une erreur explicite.
-- **Skill d'intégration dans le SDK** (PR #165) — Le skill d'intégration Supervaizer pour les agents de code passe de `runwaize/runwaize_skills` à `skills/supervaizer-integration/` et est publié avec le SDK. Il interroge le développeur sur la correspondance entre mission, job, case et étape par séries de questions, puis construit l'intégration thème par thème (paramètres, champs, ressources partagées, coût, validation humaine, garde-fous, écran Configure, analytique). Il ne contient que le processus et renvoie vers les guides de docs.runwaize.com, `supervaizer scaffold`, `docs/` et l'exemple Hello World pour le contrat, de sorte qu'il ne peut pas diverger de ces sources. `.claude-plugin/marketplace.json` permet à Claude Code de l'installer avec `/plugin marketplace add supervaize/supervaizer`. Le skill ne fait pas partie du wheel. `docs/2026_05_SUPERVAIZER_v2.md` documente désormais les surfaces `job.configurator` et `job.analytics`, le document `Dashboard` et les clés d'instantané de job que Studio lit. Le skill couvre aussi le côté Studio (compte, accès Developer, clé d'API, enregistrement, autorisation d'espace de travail, enregistrements refusés), l'hébergement et le déploiement, les artefacts, le lancement planifié et le catalogue de facturation. Son script d'aide n'affiche aucune valeur d'environnement, échoue sur une erreur JSON-RPC, transmet les identifiants de job, de case, d'étape et de session de brouillon, n'envoie aucun identifiant de job inventé, conserve un fichier de spécification existant sauf avec `--force`, et ne liste la tâche de coût que si la spécification comporte un coût.
-- **Consommation facturable de l'agent** (PR #155) — `Agent(billing_catalog=[...])` et `AgentRegistrationContract.billing_catalog` (`BillingCatalogItem` : `sku` de 1 à 64 caractères respectant `^[a-z0-9_]+$` et unique dans la liste, `unit` de 1 à 32 caractères, `description` de 255 caractères au plus) ne sont envoyés que s'ils sont définis ; un agent sans catalogue s'enregistre donc avec les mêmes clés qu'avant. `Account.report_consumption(records, *, agent_slug, workspace_id=None)` et `report_consumption_sync` envoient un `ConsumptionReport` (`agent_slug`, 1 à 200 enregistrements `BillableConsumption`) à `/w/<workspace>/api/v1/billing/consumption/` avec l'en-tête `workspace` réglé sur le même espace de travail, et renvoient un `ConsumptionReceipt` par enregistrement (`accepted`, `duplicate` ou `rejected` avec un `reason`), dans l'ordre, analysé via `ConsumptionReportResponse`. `quantity` et `agent_cost_usd` sont des valeurs `Decimal` envoyées sous forme de chaînes ; `occurred_at` doit comporter un fuseau horaire. Les erreurs de transport et les `400`/`403` portant sur tout le lot sont relevées de nouveau comme pour `send_event` ; le mode local accepte tous les enregistrements sans HTTP. `HELLO_WORLD_BILLING_CATALOG` dans l'exemple Hello World montre un catalogue à un seul SKU. Voir `docs/2026_10_BILLABLE_CONSUMPTION.md`. Nécessite une version mineure.
+:::danger[Version majeure — Supervaizer 2.0.0]
 
-### Modifié {#changed}
+Changements majeurs pour le code source des agents (API Python et protocole). **Studio 1.23.0+** prend en charge Supervaizer 2.0.0. Supervaizer **&lt; 2.0** (1.x) reste pris en charge. Voir [Upgrade to 2.0](/docs/supervaizer-controller/upgrade-to-2-0) et [`release_notes_v2_0_0.md`](release_notes_v2_0_0.md).
 
-- **Refactorisations du code Python de production** (PR #163) : le cycle de vie de l'agent, le démarrage de la CLI, les contrats, l'authentification, les routes REST, le déploiement et les jobs d'exemple utilisent des fonctions plus petites. Des fonctions utilitaires partagées remplacent des décisions répétées. Des tests de caractérisation préservent les charges utiles, les erreurs, les journaux et l'ordre d'exécution existants. Toutes les fonctions Python de production évaluées ont un CRAP inférieur à 10. Le générateur de documentation reste exempté.
-- **`just ship-reconcile` n'accepte plus d'arguments** (PR #156) — La recette ne faisait que transmettre ses propres valeurs par défaut ; l'argument de dépôt du script et son analyseur `--timeout-seconds`/`--poll-seconds` disparaissent. Remplacez les valeurs avec des variables d'environnement : `TIMEOUT_SECONDS` (1800 par défaut), `POLL_SECONDS` (15 par défaut), par exemple `TIMEOUT_SECONDS=7200 just ship-reconcile`. Le script refuse tout argument (code de sortie 2), de sorte qu'une commande obsolète ne peut pas s'exécuter sur un dépôt qu'elle ne nomme pas ; le dépôt est fixé à `supervaize/supervaizer`. Outillage uniquement, aucun changement dans le paquet.
-- **Fabriques de routes d'administration et de workbench scindées** (PR #163) — `create_admin_routes` (CRAP 1046) et `create_workbench_routes` (CRAP 1104) contenaient chaque gestionnaire sous forme de fermeture imbriquée. Les gestionnaires sont désormais des méthodes de `AdminHandlers` et des fonctions de module du workbench, enregistrées à partir de tables de routes ; le schéma OpenAPI est inchangé. Des fonctions utilitaires partagées remplacent le code copié de filtrage/tri/pagination, de mise à jour de statut, de validation d'étape et de conversion d'erreur en 500. `set_server_start_time`, `SERVER_START_TIME` et le modèle `EntityFilter` n'étaient pas utilisés et sont supprimés. Module interne uniquement, aucun changement d'API publique.
+:::
 
-### Corrigé {#fixed}
+What's new, with examples: [`docs/release_notes_v2_0_0.md`](release_notes_v2_0_0.md).
 
-- **Le moniteur de job du workbench renvoyait une erreur 500** (PR #163) — `workbench_monitor.html` utilisait `x is not none if x is defined else false`, que Jinja 3.1 interprète comme un argument de test ; `GET /manage/agents/<slug>/workbench/jobs/<job_id>` levait donc `TemplateSyntaxError` pour tous les jobs existants. La condition est désormais `x is defined and x is not none` ; un test compile tous les modèles d'administration.
+### Breaking
+
+- **Drop the V2-prefixed public API and wire keys** — Pre-2.0 Python names and wire keys are gone in this SDK. The `/jobs` / `AgentMethod` stack is removed; every agent must declare `registration` and run jobs through `POST /a2a`. Studio **1.23.0+** accepts the new keys; 1.x controllers still work on that Studio and are not deprecated in the following Studio release.
+  - **Python renames:** `V2ActionRequest` → `ActionRequest`, `build_v2_agent_registration` → `build_agent_registration`, `Agent.supervaizer_v2_registration` → `registration`, `@server.v2_action` / `@server.v2_surface` → `@server.action` / `@server.surface`.
+  - **Wire keys:** registration payload field `registration` (not `supervaizer_v2`); agent card puts the registration under flat `supervaizer` (no nested `v2`); job events `supervaizer.job.updated` / `supervaizer.job.refresh_requested`; agent card URL `/.well-known/agents/{slug}_agent.json` only.
+  - **Required upgrade path:**
+    1. Run `supervaizer migrate PATH` (or `python -m supervaizer.migrate PATH`); apply with `--write`, then delete any reported `AgentMethod` / `methods=` usage.
+    2. Follow the coding-agent skill [`skills/supervaizer-migrate/`](https://github.com/supervaize/supervaizer/tree/v2.0.0/skills/supervaizer-migrate/) (upgrade existing agents) and [`skills/supervaizer-integration/`](https://github.com/supervaize/supervaizer/tree/v2.0.0/skills/supervaizer-integration/) (new or incomplete integrations).
+    3. Contract and examples: [`docs/release_notes_v2_0_0.md`](release_notes_v2_0_0.md), [`docs/2026_05_SUPERVAIZER.md`](2026_05_SUPERVAIZER.md), [`docs/2026_05_PROTOCOLS.md`](2026_05_PROTOCOLS.md), [`docs/product/feature-map.md`](https://github.com/supervaize/supervaizer/blob/main/docs/product/feature-map.md), public guides at [docs.runwaize.com/docs/supervaizer-controller](https://docs.runwaize.com/docs/supervaizer-controller/), Hello World at [supervaize/supervaize_hello_world](https://github.com/supervaize/supervaize_hello_world).
+- **Controller contract 1.1** — Registration `endpoints` no longer advertise removed job start/stop/custom/status/validate-method-fields URLs. Kept keys match mounted routes only. Job start/stop use `POST /a2a`.
+
+### Changed
+
+- **Scheduled steps use ActionRequest** — A due `scheduled_method` that matches a declared `ActionMethod` runs through `Agent.execute_action_method` with job/case context. Workbench Execute now uses the same allow-list. Start/Stop buttons are removed from the workbench UI (start jobs via `POST /a2a`).
+
+### Fixed
+
+- **Scheduled action results** (PR #209). The scheduler and Workbench Execute now wait for async handlers. They mark the step as failed if the handler raises or returns an error. They reject a method path shared by several actions before calling the handler.
+- **Scheduled queue changes** (follow-up to PR #209). The scheduler rechecks each queued step before execution. It skips steps that an operator has cancelled, postponed, or already started.
+- **Migration diagnostics** (PR #209). `supervaizer migrate` reports removed SDK symbols imported under aliases and exits with status 1.
 
 ### Tests
 
 `uv run just test-cov -p no:sugar -q`
 
-| Statut     | Nombre |
-| ---------- | ------ |
-| ✅ Réussis | 1559   |
-| 🤔 Ignorés | 0      |
-| 🔴 Échoués | 0      |
-| ⏱️ en      | 127s   |
+| Status     | Count |
+| ---------- | ----- |
+| ✅ Passed  | 1758  |
+| 🤔 Skipped | 0     |
+| 🔴 Failed  | 0     |
+| ⏱️ in      | 29s   |
 
-| Métrique                       | Avant (`5ad84c6`)                      | Après (`97ea54f`)                      |
-| ------------------------------ | -------------------------------------- | -------------------------------------- |
-| Tests                          | 1,003                                  | 1,559                                  |
-| Couverture `src` + `tools`     | 74.4% (9,415 instructions, 2,413 manquées) | 85.4% (9,475 instructions, 1,380 manquées) |
-| Couverture `src` uniquement    | 82.0% (1,541 manquées)                   | 94.1% (508 manquées)                     |
-| Couverture `tools` uniquement  | 0% (872 instructions)                    | 0% (872 instructions)                    |
+---
+
+Test coverage:
+
+Name Stmts Miss Cover
+TOTAL 8522 563 93%
+
+---
+
+just must run
+
+⠦ 17024/17024 🎉 11490 🫥 577 ⏰ 7 🤔 0 🙁 4950 🔇 0
+
+## [1.14.0] - 2026-12-02
+
+What's new, with examples: `docs/release_notes_v1_14_0.md`.
+
+### Added
+
+- **Agent-defined Studio views** (PR #202) — Optional typed `presentation` on registration: labels, collection view and layout choices, Basic A2UI surface ids, and optional case and step tags with explicit omit and clear. Registrations without `presentation` serialize as before. Studio owns authorization and guardrail decisions for A2UI actions and tag visibility. See `docs/2026_05_SUPERVAIZER_v2.md`.
+- **Graph and metric catalog** (PR #203) — Dashboard widgets accept optional `description`, `kind` (`chart`, `table`, `metric`) and `default_visible`, so Studio can list the graphs an agent sends and let the mission manager show or hide each one per mission. Unset fields are not sent; existing registrations are unchanged. See `docs/2026_05_SUPERVAIZER_v2.md`.
+
+### Changed
+
+- **Dashboard catalog keys** (PR #203, #204) — A registration fails when two dashboards share an id, or when two widgets share a surface, a `kind`, and an id. An omitted `kind` counts as `chart`. The same id on another surface, or with another `kind`, is a different choice. Studio keys visibility on that composite.
+- **Parallel tests** — pytest runs on one worker per CPU (`pytest-xdist`, `-n auto`). `TEST_WORKERS` overrides `just test` (`0` stays in one process). Mutation runs stay on one worker.
+
+### Tests
+
+`uv run just test-cov -p no:sugar -q`
+
+| Status     | Count |
+| ---------- | ----- |
+| ✅ Passed  | 1925  |
+| 🤔 Skipped | 0     |
+| 🔴 Failed  | 0     |
+| ⏱️ in      | 50s   |
+
+## [1.13.0] - 2026-12-01
+
+### Added
+
+- **Encrypted workspace job parameters** (PR #197) — Agents that declare `job.start` and read `request.agent_parameters` opt in with `encrypted_job_parameters=True`. The controller authenticates the workspace before decrypting, binds the envelope to the authorized workspace, agent slug and job ID (RSA-OAEP + AES-GCM), rejects invalid envelopes, and redacts parameter material from protocol errors. Handlers see request-scoped `SecretStr` values. Existing registrations omit the opt-in; re-register after enabling. Requires the companion Studio change. See `docs/2026_05_SUPERVAIZER_v2.md`.
+
+### Changed
+
+- **Mutation testing** (PR #194) — Mutmut runs the suite in isolated processes (including a macOS proxy workaround). `just` recipes cover mutation runs and results. The default `uv` development group includes the `test` extra so a bare `uv sync` installs test dependencies. Generated mutation data stays local; three singleton modules and two incompatible tests are excluded.
+- **Dependencies** — GitHub Actions: `trufflesecurity/trufflehog` 3.99.9 (PR #192), 3.100.1 (PR #195); `astral-sh/setup-uv` 10.4.0 (PR #196); `google/osv-scanner-action` reusable workflows 2.7.1 (PR #191, #193). No runtime change.
+
+### Fixed
+
+- **Access-denial logs redact API keys** (PR #194) — Short keys no longer appear in full in access-denial logs, and longer keys no longer expose a usable prefix.
+- **Non-object JWKS payloads fail closed** (PR #194) — A JWKS response that is not a JSON object raises an authorization error instead of an internal server error.
+- **Conflicting Studio agent identities are rejected** (PR #194) — Registration refuses conflicting Studio agent IDs for the same slug before applying bindings.
+
+### Tests
+
+- **Checkpoint recovery and token validation** (PR #198) — Missing recovery checkpoints and interrupted advancement cannot replay an effect. Malformed JWT header, claim, and signature segments return the workspace authorization error without invoking an action handler.
+- **Controller reliability and contract coverage** (PR #199) — Health summaries cover unequal result counts and multi-endpoint API-key forwarding, timeouts, retries, backoff, and success thresholds. Checkpoint tests cover reordered fields, persisted context hashes, and date values. Job update/refresh helpers assert complete Studio payloads; mission-metadata tests cover the 4,096-byte boundary, URL-safe encoding, Unicode, nested fields, and invalid input.
+
+`uv run just test-cov -p no:sugar -q`
+
+| Status     | Count |
+| ---------- | ----- |
+| ✅ Passed  | 1905  |
+| 🤔 Skipped | 0     |
+| 🔴 Failed  | 0     |
+| ⏱️ in      | 83s   |
+
+`just mutmut run`
+
+⠹ 17719/17719 🎉 12365 🫥 98 ⏰ 0 🤔 0 🙁 5256 🔇 0 🧙 0
+
+## [1.12.0] - 2026-11-16
+
+### Added
+
+- **Job progress events for v2 agents** (PR #185) — A v2 agent can push its progress to Studio; Studio does not poll a running job. `Account.push_job_update(job_id, job=, cases=, removed_cases=, reason=)` sends `supervaizer.v2.job.updated` with a job, case and step patch. `Account.request_job_refresh(job_id, input=, reason=)` sends `supervaizer.v2.job.refresh_requested`, and Studio then calls `job.sync`. Both have a `_sync` variant and put the Studio job id in `source.job`. New exports: `V2JobUpdatedEvent`, `V2JobRefreshRequestedEvent`; `EventType` gains `V2_JOB_UPDATED` and `V2_JOB_REFRESH_REQUESTED`. The `sender` argument of `send_event` accepts `None`. `docs/2026_05_SUPERVAIZER_v2.md` states the status contract: `stopped` means "not started"; a running job or case is `in_progress` or `awaiting`. `V2CaseSnapshot` gains optional `started_at` and `finished_at`; `V2StepSnapshot` gains optional `cost` and `is_final`. Studio reads them, and an unset field is not sent. The Step section of the doc now gives `in_progress` as the status of a running step. Requires a minor release.
+
+### Changed
+
+- **Dependencies** — `uv.lock`: `opentelemetry-api` 1.45.2 (PR #183). GitHub Actions: `softprops/action-gh-release` 3.0.4 (PR #184). No runtime change.
+
+### Tests
+
+`uv run just test-cov -p no:sugar -q`
+
+| Status     | Count |
+| ---------- | ----- |
+| ✅ Passed  | 1614  |
+| 🤔 Skipped | 0     |
+| 🔴 Failed  | 0     |
+| ⏱️ in      | 61s   |
+
+Name Stmts Miss Cover
+TOTAL 8789 522 94%
+
+Coverage HTML written to dir htmlcov
+1614 passed in 122.43s (0:02:02)
+
+## [1.11.1] - 2026-11-09
+
+### Changed
+
+- **Integration skill workflow and helper** (PR #177) — The skill adds **greenfield**, **upgrade**, and **recs-accepted** modes so existing agents skip redundant interview rounds when the mapping is already clear. Connect to Studio targets production Supervaize Studio only. `scaffold-integration` resolves `supervaizer` from the project venv or `uv run supervaizer`. `env-status` reports workspace-authorization variable presence and URL hostnames (never secret values), with optional `--probe-jwks`. The smoke path documents the required `surface` field on `supervaizer/action.invoke` and grant re-accept after registration changes. Skill and helper tests extended. Skill and tooling only; not part of the wheel.
+
+## [1.11.0] - 2026-11-09
+
+### Added
+
+- **`supervaizer login`** (PR #166) — Logs a developer in to Studio from the terminal with a device authorization: the command prints an approval page and a code, the developer signs in or signs up in the browser (Google included) and approves, and the command writes the three `SUPERVAIZE_*` variables and the three `SUPERVAIZER_WORKSPACE_AUTH_*` variables to an environment file (`.env` by default). It prints variable names only, never a value. `supervaizer start --env-file <file>` loads such a file before the control script. After a registration, the start log shows the Studio page of each agent when Studio sends `studio_url` in the handshake agent entries. Needs a Studio with the `/api/v1/cli/device/` endpoints; an older Studio gets a clear error. Requires a minor release.
+- **Integration skill in the SDK** (PR #165) — The Supervaizer integration skill for coding agents moves from `runwaize/runwaize_skills` to `skills/supervaizer-integration/` and ships with the repository. It interviews the developer about the mission, job, case and step mapping, then builds the integration topic by topic (parameters, fields, shared resources, cost, human in the loop, guardrail controls, Configure screen, analytics). It holds the process only and points to the guides at docs.runwaize.com, `supervaizer scaffold`, `docs/` and the Hello World example for the contract. `.claude-plugin/marketplace.json` lets Claude Code install it with `/plugin marketplace add supervaize/supervaizer`. The skill is not part of the wheel. `docs/2026_05_SUPERVAIZER_v2.md` documents the `job.configurator` and `job.analytics` surfaces, the `Dashboard` document and the job snapshot keys Studio reads. The skill also covers the Studio side (account, Developer access, API key, registration, workspace authorization, refused registrations), hosting and deployment, artifacts, scheduled start and the billing catalog.
+
+### Changed
+
+- **Integration skill helper and review fixes** (PR #166) — `env-status` prints variable names only. `invoke-action` and `load-surface` fail on a JSON-RPC error. Both commands forward the job, case, step and draft-session ids; `invoke-action` sends no made-up job id. `spec-template` keeps an existing spec file unless `--force`. The cost task is listed only when the spec has a cost. The helper path uses `${CLAUDE_SKILL_DIR}`; the SDK install step is first and the install id is `supervaizer-integration@supervaizer`.
+- **Production Python refactors** (PR #163) — Agent lifecycle, CLI startup, contracts, authentication, REST routes, deployment, and example jobs use smaller functions. Shared helpers replace repeated decisions. Characterization tests preserve existing payloads, errors, logs, and execution order. All scored production Python functions have CRAP below 10. The documentation generator remains exempt.
+- **Admin and workbench route factories split** (PR #163) — `create_admin_routes` (CRAP 1046) and `create_workbench_routes` (CRAP 1104) held every handler as a nested closure. Handlers are now `AdminHandlers` methods and module-level workbench functions, registered from route tables; the OpenAPI schema is unchanged. Shared helpers replace copied filter/sort/paginate, status-update, step-validation and error-to-500 code. `set_server_start_time`, `SERVER_START_TIME` and the `EntityFilter` model were unused and are removed. Internal module only, no public API change.
+- **`just gitnexus-refresh`** (PR #169) — Refreshes the local GitNexus index with `analyze --index-only` so AGENTS.md, CLAUDE.md and the skills are not rewritten. Skips quietly when GitNexus is not installed. Tooling only, no package change.
+- **Dependencies** — `uv.lock`: `pyasn1` 0.6.5 (PR #164). GitHub Actions: `actions/setup-python` 7.1.0 (PR #162), `astral-sh/setup-uv` 10.3.2 (PR #161), `trufflesecurity/trufflehog` 3.99.7 (PR #160), `pypa/gh-action-pypi-publish` 1.14.3 (PR #159). No runtime change.
+
+### Fixed
+
+- **Workbench job monitor returned 500** (PR #163) — `workbench_monitor.html` used `x is not none if x is defined else false`, which Jinja 3.1 parses as a test argument, so `GET /manage/agents/<slug>/workbench/jobs/<job_id>` raised `TemplateSyntaxError` for every existing job. The condition is now `x is defined and x is not none`; a test compiles every admin template.
+- **Docs copied to docs.runwaize.com broke the site build** (PR #168) — `just generate-docs` copies `docs/` and the model reference into supervaize-doc; the site uses `onBrokenLinks: "throw"`. `tools/gen_model_docs.py` now rewrites in-repo links to sibling paths or `https://github.com/supervaize/supervaizer/blob/main/...` (tree for folders), and escapes `{`/`}` outside inline code in model field descriptions so MDX does not treat them as expressions. `tests/test_gen_model_docs.py` covers the transformations. `docs/2026_05_SUPERVAIZER_v2.md` documents `type: "file"` fields on case awaiting steps and in `job.configurator` `Form` components (Studio `useConfiguratorFileFields`). Tooling and docs only until the next `just generate-docs` at release.
+
+### Tests
+
+`uv run just test-cov -p no:sugar -q`
+
+| Status     | Count |
+| ---------- | ----- |
+| ✅ Passed  | 1601  |
+| 🤔 Skipped | 0     |
+| 🔴 Failed  | 0     |
+| ⏱️ in      | 65s   |
+
+| Metric                   | Before (`5ad84c6`)                     | After (`97ea54f`)                      |
+| ------------------------ | -------------------------------------- | -------------------------------------- |
+| Tests                    | 1,003                                  | 1,559                                  |
+| `src` + `tools` coverage | 74.4% (9,415 statements, 2,413 missed) | 85.4% (9,475 statements, 1,380 missed) |
+| `src` only coverage      | 82.0% (1,541 missed)                   | 94.1% (508 missed)                     |
+| `tools` only coverage    | 0% (872 statements)                    | 0% (872 statements)                    |
+
+Coverage table (PR #169) compares the tree before and after the CRAP refactor (#163).
+
+## [1.10.0] - 2026-10-30
+
+### Added
+
+- **Agent billable consumption** (PR #155) — `Agent(billing_catalog=[...])` and `AgentRegistrationContract.billing_catalog` (`BillingCatalogItem`: `sku` of 1 to 64 characters matching `^[a-z0-9_]+$` and unique in the list, `unit` of 1 to 32 characters, `description` of at most 255) are sent only when set, so an agent without a catalog registers with the same keys as before. `Account.report_consumption(records, *, agent_slug, workspace_id=None)` and `report_consumption_sync` post a `ConsumptionReport` (`agent_slug`, 1 to 200 `BillableConsumption` records) to `/w/<workspace>/api/v1/billing/consumption/` with the `workspace` header set to the same workspace, and return one `ConsumptionReceipt` (`accepted`, `duplicate`, or `rejected` with a `reason`) per record, in order, parsed through `ConsumptionReportResponse`. `quantity` and `agent_cost_usd` are `Decimal` values sent as strings; `occurred_at` must be timezone-aware. Transport errors and whole-batch `400`/`403` are re-raised like `send_event`; local mode accepts every record without HTTP. `HELLO_WORLD_BILLING_CATALOG` in the Hello World example shows a one-SKU catalog. See `docs/2026_10_BILLABLE_CONSUMPTION.md`. Requires a minor release.
+
+### Changed
+
+- **`just ship-reconcile` takes no arguments** (PR #156) — The recipe only forwarded its own defaults, so the script's repo argument and `--timeout-seconds`/`--poll-seconds` parser are gone. Override with environment variables: `TIMEOUT_SECONDS` (default 1800), `POLL_SECONDS` (default 15), e.g. `TIMEOUT_SECONDS=7200 just ship-reconcile`. The script refuses any argument (exit 2), so a stale command cannot run against a repo it did not name; the repo is fixed to `supervaize/supervaizer`. Tooling only, no package change.
+
+### Tests
+
+`just test`
+
+| Status     | Count |
+| ---------- | ----- |
+| ✅ Passed  | 999   |
+| 🤔 Skipped | 0     |
+| 🔴 Failed  | 0     |
+| ⏱️ in      | 43s   |
 
 ## [1.9.0] - 2026-10-29
 
-### Ajouté {#added-1}
+### Added
 
-- **Description complète de l'agent** (PR #151) — `Agent(full_description=...)` et `AgentRegistrationContract.full_description` (`V2AgentFullDescription` : `format` vaut `markdown` (par défaut) ou `html`, `content` compte de 1 à 100,000 caractères et n'est pas composé uniquement d'espaces) ne sont envoyés que s'ils sont définis ; un agent sans description complète s'enregistre donc avec les mêmes clés qu'avant. Le SDK type et borne le contenu ; Studio le nettoie avant de l'afficher sur la page de détail de l'agent. Nécessite une version mineure.
+- **Agent full description** (PR #151) — `Agent(full_description=...)` and `AgentRegistrationContract.full_description` (`V2AgentFullDescription`: `format` is `markdown` (default) or `html`, `content` is 1 to 100,000 characters and not whitespace only) are sent only when set, so an agent without one registers with the same keys as before. The SDK types and bounds the content; Studio sanitizes it before rendering it on the agent detail page. Requires a minor release.
 
-- **Contrat de configuration guidée** (gel du 2026-10-28) (PR #149) — Ajouts typés et facultatifs pour la configuration de job guidée par le chat. Un agent v2 non modifié s'enregistre octet pour octet comme avant ; `tests/test_registration_compat.py` contient les charges utiles de référence. `Agent(introduction=...)` et `AgentRegistrationContract.introduction` (`V2AgentIntroduction` : `tagline`, `summary`, `example_goals`, `avatar_url`) ne sont envoyés que s'ils sont définis. `V2SetupFieldDefinition` avec `V2FieldOption`, `V2FieldDependsOn` (clé de transmission `in`), `V2FieldValidation` et des champs `list` avec `item_fields` ; `V2AwaitingFieldDefinition` et `V2ResourceFieldDefinition` reçoivent les mêmes clés facultatives. Des validateurs rejettent les `options` en simple chaîne, les règles qui ne conviennent pas au type du champ, `min_rows` sans `multiline`, et les éléments `list` imbriqués. `V2JobSetupPolicy.plan` et `V2ActionResult.setup_plan` acceptent un `V2SetupPlan` (`confirmation_required`, `steps[]` de `V2SetupStep`, `cost_estimate`) ou un dict transmis tel quel ; les `help_actions` d'une étape doivent être déclarées dans `capabilities.actions` avec `kind="help"`. `V2ActionDefinition.kind` (`command` ou `help` ; les actions d'aide doivent avoir `mutating=False`), `target_field` et `dry_run` ; `V2ActionResult.draft` (`V2FieldDraft`, `V2Suggestion`) et `V2ActionResult.dry_run` (`V2DryRunOutcome`). `V2CostEstimate` est une plage `estimated` ou `unknown`. Les règles d'idempotence de la confirmation sont documentées dans `docs/2026_05_SUPERVAIZER_v2.md`, avec l'utilitaire de conformité `assert_confirm_idempotent(handler, request)` dans `supervaizer.testing`. Nécessite une version mineure.
+- **Guided setup contract** (freeze of 2026-10-28) (PR #149) — Typed, optional additions for chat-guided job setup. An unmodified v2 agent registers byte-for-byte as before; `tests/test_registration_compat.py` holds the golden payloads. `Agent(introduction=...)` and `AgentRegistrationContract.introduction` (`V2AgentIntroduction`: `tagline`, `summary`, `example_goals`, `avatar_url`) are sent only when set. `V2SetupFieldDefinition` with `V2FieldOption`, `V2FieldDependsOn` (wire key `in`), `V2FieldValidation` and `list` fields with `item_fields`; `V2AwaitingFieldDefinition` and `V2ResourceFieldDefinition` gain the same optional keys. Validators reject bare-string `options`, rules that do not fit the field type, `min_rows` without `multiline`, and nested `list` items. `V2JobSetupPolicy.plan` and `V2ActionResult.setup_plan` accept a `V2SetupPlan` (`confirmation_required`, `steps[]` of `V2SetupStep`, `cost_estimate`) or a dict that passes through untouched; a step's `help_actions` must be declared in `capabilities.actions` with `kind="help"`. `V2ActionDefinition.kind` (`command` or `help`; help actions must be `mutating=False`), `target_field` and `dry_run`; `V2ActionResult.draft` (`V2FieldDraft`, `V2Suggestion`) and `V2ActionResult.dry_run` (`V2DryRunOutcome`). `V2CostEstimate` is an `estimated` range or `unknown`. Confirm idempotency rules are documented in `docs/2026_05_SUPERVAIZER_v2.md`, with the conformance helper `assert_confirm_idempotent(handler, request)` in `supervaizer.testing`. Requires a minor release.
 
-### Modifié {#changed-1}
+### Changed
 
-- **Champs de fichier A2UI et artefacts stockés par Studio** (PR #139) — `docs/2026_05_SUPERVAIZER_v2.md` documente les champs d'attente `type: "file"` (`accept`, `max_bytes`, `storage`), la forme des réponses de validation humaine pour `storage: "studio"` et `storage: "inline"`, la limite de taille du corps de requête en ligne, et les références d'artefact qui pointent vers des octets conservés par Studio (`"storage": "studio"` + `file_id`). Pour l'instant, les champs de fichier ne sont possibles que dans les étapes d'attente d'un case.
-- **`just ship-reconcile` ouvre une PR de fusion retour** (PR #137) — Le script poussait `develop` directement, ce qui ne passait que grâce à un contournement administrateur de la règle de PR sur `develop`. Il fusionne désormais `origin/main` dans une branche `chore/sync-main-<tag>` issue de `origin/develop`, pousse cette branche et ouvre une PR vers `develop` ; fusionnez-la avec un commit de fusion. L'option `--mode` (et l'argument `mode` de la recette) est supprimée : `rebase` exigeait une poussée non fast-forward vers `develop`, que le ruleset bloque. `.claude/ship.md` consigne le flux de publication pour les agents.
-- **Dépendances** — `uv.lock` : `opentelemetry-api` 1.45.1 (PR #150), `virtualenv` 21.14.13 (PR #146), `uv` 0.13.4 (PR #144), `certifi` 2026.10.19 (PR #145), `filelock` 4.2.1 (PR #147). GitHub Actions : `astral-sh/setup-uv` 10.3.0 (PR #142), `trufflesecurity/trufflehog` 3.99.3 (PR #138, #148), workflows réutilisables `google/osv-scanner-action` 2.7.0 (PR #140, #143). Aucun changement d'exécution.
+- **A2UI file fields and Studio-stored artifacts** (PR #139) — `docs/2026_05_SUPERVAIZER_v2.md` documents `type: "file"` awaiting fields (`accept`, `max_bytes`, `storage`), the HITL answer shapes for `storage: "studio"` and `storage: "inline"`, the inline request-body limit, and artifact refs that point at Studio-held bytes (`"storage": "studio"` + `file_id`). File fields are case awaiting steps only for now.
+- **`just ship-reconcile` opens a back-merge PR** (PR #137) — The script pushed `develop` directly, which passed only through an admin bypass of the `develop` PR rule. It now merges `origin/main` into a `chore/sync-main-<tag>` branch cut from `origin/develop`, pushes that branch, and opens a PR to `develop`; merge it with a merge commit. The `--mode` option (and the recipe's `mode` argument) is removed: `rebase` needed a non-fast-forward push to `develop`, which the ruleset blocks. `.claude/ship.md` records the release flow for agents.
+- **Dependencies** — `uv.lock`: `opentelemetry-api` 1.45.1 (PR #150), `virtualenv` 21.14.13 (PR #146), `uv` 0.13.4 (PR #144), `certifi` 2026.10.19 (PR #145), `filelock` 4.2.1 (PR #147). GitHub Actions: `astral-sh/setup-uv` 10.3.0 (PR #142), `trufflesecurity/trufflehog` 3.99.3 (PR #138, #148), `google/osv-scanner-action` reusable workflows 2.7.0 (PR #140, #143). No runtime change.
 
 ### Tests
 
 `just test`
 
-| Statut     | Nombre |
-| ---------- | ------ |
-| ✅ Réussis | 930    |
-| 🤔 Ignorés | 0      |
-| 🔴 Échoués | 0      |
-| ⏱️ en      | 44s    |
+| Status     | Count |
+| ---------- | ----- |
+| ✅ Passed  | 930   |
+| 🤔 Skipped | 0     |
+| 🔴 Failed  | 0     |
+| ⏱️ in      | 44s   |
 
 ## [1.8.0] - 2026-10-11
 
-### Ajouté {#added-2}
+### Added
 
-- **Capacité de lancement planifié** (PR #132) — Les agents v2 y adhèrent avec `capabilities.scheduled_start: true` ; la valeur par défaut et un `False` explicite omettent le champ. L'enregistrement rejette l'adhésion sauf si les actions finales déclarent `job.start`. Studio gère l'horloge et invoque l'action existante avec une `idempotency_key` d'occurrence stable. Voir `docs/2026_10_SCHEDULED_START.md`.
-- **Carte des fonctionnalités du produit** (PR #131) — `docs/product/feature-map.md` indexe les parcours utilisateur avec les routes, la source et les preuves pytest. `AGENTS.md` et le README y renvoient. Mettez la carte à jour lorsqu'un parcours, une route ou une règle d'accès change.
-- **Contexte de mission sur les requêtes v2 et les appels DataResource** (PR #130) — Le nouveau `V2MissionContext` (`id`, `name`, `metadata`) transmet à l'agent le `Mission.metadata` de Studio, sans l'interpréter. `V2SurfaceRequest`, `V2ActionRequest`, `DataResourceContext` et `DataResourceContextContract` reçoivent un champ facultatif `mission` ; un validateur de modèle exige un `mission.id` non vide égal à `mission_id`, et `metadata` n'accepte qu'un objet JSON. Nouvel en-tête `X-Supervaize-Mission-Metadata` (JSON UTF-8 en base64url, 4096 octets au maximum) sur les appels proxy DataResource : `build_data_resource_context_headers(..., mission_metadata=...)` l'écrit, `encode_mission_metadata_header` / `decode_mission_metadata_header` sont exportés, et les routes de données définissent `context.mission` ou renvoient une erreur HTTP 400 en cas d'en-tête invalide ou d'en-tête sans `X-Supervaize-Mission-Id` non vide. Facultatif et additif : les requêtes sans `mission` se comportent comme avant. Nécessite une version mineure.
+- **Scheduled start capability** (PR #132) — v2 agents opt in with `capabilities.scheduled_start: true`; the default and explicit `False` omit the field. Registration rejects the opt-in unless the final actions declare `job.start`. Studio owns the clock and invokes the existing action with a stable occurrence `idempotency_key`. See `docs/2026_10_SCHEDULED_START.md`.
+- **Product feature map** (PR #131) — `docs/product/feature-map.md` indexes user workflows with routes, source, and pytest evidence. `AGENTS.md` and the README point at it. Update the map when a workflow, route, or access rule changes.
+- **Mission context on v2 requests and DataResource calls** (PR #130) — New `V2MissionContext` (`id`, `name`, `metadata`) carries Studio `Mission.metadata` to the agent, uninterpreted. `V2SurfaceRequest`, `V2ActionRequest`, `DataResourceContext`, and `DataResourceContextContract` gain an optional `mission`; a model validator requires a non-blank `mission.id` equal to `mission_id`, and `metadata` accepts a JSON object only. New header `X-Supervaize-Mission-Metadata` (base64url UTF-8 JSON, 4096 bytes max) on DataResource proxy calls: `build_data_resource_context_headers(..., mission_metadata=...)` writes it, `encode_mission_metadata_header` / `decode_mission_metadata_header` are exported, and the data routes set `context.mission` or return HTTP 400 on a bad header or a header without a non-blank `X-Supervaize-Mission-Id`. Optional and additive: requests without `mission` behave as before. Requires a minor release.
 
-### Modifié {#changed-2}
+### Changed
 
-- **Règles de lint par défaut de Ruff 0.16** (PR #133) — `pyproject.toml` abandonne le verrouillage `select = ["E4", "E7", "E9", "F"]` de la PR #123 et applique les règles par défaut de Ruff 0.16. Les constats sans effet sont corrigés : ordre des imports, annotations entre guillemets, `subprocess.run(check=False)` explicite, valeurs par défaut de `os.getenv` en chaîne, et réécritures similaires. Les règles dont la correction changerait le comportement d'exécution sont ignorées avec une justification dans `pyproject.toml` (BLE001, S110, DTZ005, TRY004, RUF012, UP040/UP046/UP047, ainsi que des exceptions par fichier) ; B008 accepte les valeurs par défaut FastAPI `Body`, `Depends` et `Query`. Aucun changement d'exécution. Une exception B023 temporaire dans `routes.py` signalait un bogue connu dans les routes de méthodes personnalisées v1 ; la PR #134 le corrige et supprime l'exception.
-- **Dépendances** — `jaraco-context` 6.1.2 dans `uv.lock` (extra `dev`, via hatch et keyring ; corrige PYSEC-2026-1469 / GHSA-58pv-8j8x-9vj2) (PR #135) ; `astral-sh/setup-uv` 10.2.0 (PR #128) ; `softprops/action-gh-release` 3.0.3 (PR #126) ; `trufflesecurity/trufflehog` 3.97.9 (PR #129) ; workflows réutilisables `google/osv-scanner-action` 2.6.0 (PR #125, #127).
+- **Ruff 0.16 default lint rules** (PR #133) — `pyproject.toml` drops the `select = ["E4", "E7", "E9", "F"]` pin from PR #123 and lints with the Ruff 0.16 defaults. No-op findings are fixed: import order, quoted annotations, explicit `subprocess.run(check=False)`, string `os.getenv` defaults, and similar rewrites. Rules whose fix would change runtime behavior are ignored with a reason in `pyproject.toml` (BLE001, S110, DTZ005, TRY004, RUF012, UP040/UP046/UP047, plus per-file ignores); B008 accepts FastAPI `Body`, `Depends`, and `Query` defaults. No runtime change. A temporary B023 ignore in `routes.py` marked a known bug in v1 custom-method routes; PR #134 fixes it and removes the ignore.
+- **Dependencies** — `jaraco-context` 6.1.2 in `uv.lock` (`dev` extra, via hatch and keyring; fixes PYSEC-2026-1469 / GHSA-58pv-8j8x-9vj2) (PR #135); `astral-sh/setup-uv` 10.2.0 (PR #128); `softprops/action-gh-release` 3.0.3 (PR #126); `trufflesecurity/trufflehog` 3.97.9 (PR #129); `google/osv-scanner-action` reusable workflows 2.6.0 (PR #125, #127).
 
-### Corrigé {#fixed-1}
+### Fixed
 
-- **Les routes de méthodes personnalisées v1 exécutaient la dernière méthode enregistrée** (PR #134) — `POST /api/supervaizer/agents/{slug}/custom/{method}` appelle désormais `service_job_custom` avec son propre nom de méthode, et le message de la réponse nomme cette méthode. Auparavant, chaque route personnalisée exécutait la dernière méthode de `agent.methods.custom`. Les chemins de route, les noms d'opération et la sortie OpenAPI ne changent pas. L'exception `B023` de la PR #133 est supprimée.
-- **Section de déploiement du README** — `deploy up` construit l'image, la pousse vers le registre de la plateforme et stocke les `SUPERVAIZER_API_KEY` et `SUPERVAIZER_PRIVATE_KEY` générées comme secrets de la plateforme. L'ancienne mention « expérimental, ne pousse pas » décrivait une commande plus ancienne.
-- **Le workbench est réservé à la v1** — `POST /manage/agents/{slug}/workbench/start` renvoie une erreur HTTP 400 pour un agent sans `methods` v1 et ne crée aucun job. Les agents v2 uniquement s'exécutent via `POST /a2a`.
-- **Les routes de ressources de données n'étaient pas documentées** — Le CRUD se trouve à `/api/agents/{slug}/data/{name}/`, exige `X-API-Key` ainsi qu'un jeton d'espace de travail, et n'est pas couvert par le contournement `/a2a` du mode local.
-- **Documentation de l'hôte en mode local et de l'autorisation d'espace de travail** — Les hôtes génériques (`0.0.0.0`, `::`, vide) se lient à `127.0.0.1` ; un `--host` explicite est conservé. Le contournement `/a2a` ignore la tolérance et `SUPERVAIZER_WORKSPACE_AUTH_REQUIRED=false`. `POST /a2a` est monté par défaut ; seul `/api` attend un compte Studio ou le mode local. Le code JSON-RPC `-32030` utilise `error.data.code` avec la valeur `workspace_authorization_missing` ou `workspace_authorization_not_configured`.
+- **v1 custom-method routes ran the last registered method** (PR #134) — `POST /api/supervaizer/agents/{slug}/custom/{method}` now calls `service_job_custom` with its own method name, and the response message names that method. Before, every custom route ran the last method in `agent.methods.custom`. Route paths, operation names, and OpenAPI output do not change. The `B023` ignore from PR #133 is removed.
+- **README deploy section** — `deploy up` builds the image, pushes it to the platform registry, and stores generated `SUPERVAIZER_API_KEY` and `SUPERVAIZER_PRIVATE_KEY` as platform secrets. The previous "experimental, does not push" note described an older command.
+- **Workbench is v1-only** — `POST /manage/agents/{slug}/workbench/start` returns HTTP 400 for an agent with no v1 `methods` and does not create a job. v2-only agents run through `POST /a2a`.
+- **Data-resource routes were undocumented** — CRUD lives at `/api/agents/{slug}/data/{name}/`, requires `X-API-Key` plus a workspace token, and is not covered by the local-mode `/a2a` bypass.
+- **Local-mode host and workspace-auth docs** — Wildcard hosts (`0.0.0.0`, `::`, empty) bind `127.0.0.1`; an explicit `--host` is kept. The `/a2a` bypass ignores leeway and `SUPERVAIZER_WORKSPACE_AUTH_REQUIRED=false`. `POST /a2a` is mounted by default; only `/api` waits for a Studio account or local mode. JSON-RPC `-32030` uses `error.data.code` `workspace_authorization_missing` or `workspace_authorization_not_configured`.
 
 ### Tests
 
 `just test`
 
-| Statut     | Nombre |
-| ---------- | ------ |
-| ✅ Réussis | 851    |
-| 🤔 Ignorés | 0      |
-| 🔴 Échoués | 0      |
-| ⏱️ en      | 48s    |
+| Status     | Count |
+| ---------- | ----- |
+| ✅ Passed  | 851   |
+| 🤔 Skipped | 0     |
+| 🔴 Failed  | 0     |
+| ⏱️ in      | 48s   |
 
 ## [1.7.0] - 2026-10-04
 
-### Ajouté {#added-3}
+### Added
 
-- **Le mode local peut invoquer les actions et surfaces v2** (PR #117) — Avec `SUPERVAIZER_LOCAL_MODE=true`, sans `supervisor_account` et sans paramètre de confiance `SUPERVAIZER_WORKSPACE_AUTH_*`, `supervaizer/action.invoke` et `supervaizer/surface.load` sur `POST /a2a` ne répondent plus `-32030 workspace_authorization_not_configured`. Les gestionnaires reçoivent un contexte d'espace de travail non vérifié avec `grant_id="local-mode"` (`LOCAL_MODE_WORKSPACE_GRANT_ID`) et uniquement les portées dont l'appel a besoin, et le démarrage journalise un avertissement de contournement. Tout paramètre de confiance (même sans `SUPERVAIZER_WORKSPACE_AUTH_REQUIRED=true`) ou un compte Studio rattaché maintient la vérification en échec fermé, et les routes de ressources de données ne sont jamais contournées.
-- **Portes de point de contrôle des règles** (PR #113) — Les contrôleurs V2 peuvent déclarer explicitement la prise en charge des points de contrôle de règles `before` et `after`, y compris les chemins de secrets métier déclarés. `RuleCheckpointGate` et `Case.run_guarded_step()` demandent l'autorisation de Studio autour d'un effet coopératif, conservent le résultat pour une reprise sûre, et reçoivent les pauses approuvées via l'action déclarée `rule.checkpoint.resume`.
-- **Libellé et description facultatifs sur les surfaces et les actions** (PR #103) — Contrat d'enregistrement v2 additif : `V2SurfaceDefinition(id, label, description)`, `V2AgentCapabilities.surface_definitions`, et `label` / `description` facultatifs sur `V2ActionDefinition`. Le texte d'affichage est épuré des espaces et limité à 300 caractères ; un texte vide équivaut à une absence. Les agents existants qui omettent ces champs conservent des fiches identiques à l'octet près (`capabilities.surfaces` reste une liste d'identifiants).
+- **Local mode can invoke v2 actions and surfaces** (PR #117) — With `SUPERVAIZER_LOCAL_MODE=true`, no `supervisor_account`, and no `SUPERVAIZER_WORKSPACE_AUTH_*` trust setting, `POST /a2a` `supervaizer/action.invoke` and `supervaizer/surface.load` no longer answer `-32030 workspace_authorization_not_configured`. Handlers get an unverified workspace context with `grant_id="local-mode"` (`LOCAL_MODE_WORKSPACE_GRANT_ID`) and only the scopes the call needs, and startup logs a bypass warning. Any trust setting (even without `SUPERVAIZER_WORKSPACE_AUTH_REQUIRED=true`) or an attached Studio account keeps the fail-closed check, and data-resource routes never bypass.
+- **Rule checkpoint gates** (PR #113) — V2 controllers can explicitly declare `before` and `after` rule-checkpoint support, including declared business-secret paths. `RuleCheckpointGate` and `Case.run_guarded_step()` request Studio authorization around a cooperative effect, persist the outcome for safe recovery, and receive approved pauses through the declared `rule.checkpoint.resume` action.
+- **Optional label and description on surfaces and actions** (PR #103) — Additive v2 registration contract: `V2SurfaceDefinition(id, label, description)`, `V2AgentCapabilities.surface_definitions`, and optional `label` / `description` on `V2ActionDefinition`. Display text is trimmed and capped at 300 characters; blank counts as absent. Existing agents that omit the fields keep byte-identical cards (`capabilities.surfaces` stays a list of ids).
 
-### Modifié {#changed-3}
+### Changed
 
-- **Prise en main v2 plus courte** (PR #121) — `build_v2_agent_registration` n'a besoin que de `agent_slug`, `display_name` et `a2ui_catalog_version`. `agent_id` prend par défaut la valeur du slug, `controller_url` vaut `/a2a`, et `agent_card_url` vaut `/.well-known/agents/<slug>_agent.json` (la route de fiche sans version) ; les valeurs explicites gardent leur comportement. `supervaizer scaffold` génère un contrôleur Supervaizer v2 minimal (un enregistrement, une surface `job.start`, une action `job.start`) à la place du modèle v1 `AgentMethod`. `docs/api/openapi.json` est régénéré à partir de lui ; les routes de job v1 de l'ancien exemple quittent donc la référence publiée, mais le SDK les sert toujours pour les agents v1. Le démarrage rapide du README est un seul agent v2 court.
-- **Les méthodes v1 sont facultatives pour les agents v2** (PR #114) — `Server(agents=[agent])` ne lève plus `Agent <name> has no methods defined` lorsque le routeur `/api` est monté (compte Studio ou `SUPERVAIZER_LOCAL_MODE=true`) et que l'agent ne déclare que `supervaizer_v2_registration`. Ces agents conservent les routes au niveau de l'agent (informations, instructions, validation des paramètres, `/parameters`) mais n'ont aucune route de job v1 (`/jobs`, `/stop`, `/status`) ; Studio exécute leurs jobs via `/a2a`. La charge utile d'enregistrement est inchangée (`methods: {}`). Un agent sans `methods` ni enregistrement v2 lève toujours l'erreur. L'exemple v2 du README abandonne sa méthode `job_start` factice.
-- **Audit de la documentation** (PR #104) — README, AGENTS.md, CONTRIBUTING.md, SECURITY.md et `docs/` vérifiés par rapport au code 1.6.0. Corrigés : chemin de l'interface d'administration et modèle d'accès (`/manage`, protégé par Tailscale, `ADMIN_ALLOWED_IPS` supprimé), exemple v2 du README (`mission_id`, `V2ActionDefinition` explicite), connexion à Studio (câblage de `Account` et exigence de lancement `SUPERVAIZER_WORKSPACE_AUTH_*`), référence de la CLI (options réelles de `deploy`, `--reload`/`--debug` non fonctionnels), persistance (le singleton ignore `db_path` ; pas de `CachingMiddleware`), autorisation d'espace de travail (`WorkspaceAuthorizationClaims`, identifiants d'amorçage exacts, variables d'environnement), CONTRIBUTING (chemin mypy, 88 colonnes, commits gitmoji, PR vers `develop`), et SECURITY (versions prises en charge, rulesets de branches réels). `docs/2025_08_ADMIN_README.md` et `docs/2025_08_REST_API.md` réécrits ; `docs/2025_10_LOCAL_TESTING.md` marqué comme obsolète ; statuts des RFC mis à jour ; `GEMINI.md` et `.cursorrules` renvoient désormais à `AGENTS.md`.
-- **Les identifiants de déploiement restent hors de l'image** (PR #111) — Le Dockerfile généré n'intègre plus `SUPERVAIZE_API_KEY` et les autres variables d'hôte sous forme d'`ARG`/`ENV` ; `up` les transmet à l'exécution et stocke `SUPERVAIZE_API_KEY` dans le gestionnaire de secrets de la plateforme. `docker-compose.yml` et la spécification d'application DigitalOcean sont écrits avec le mode `600`, et `deploy local` publie son port uniquement sur `127.0.0.1`.
-- **`deploy up --image` accepte `name[:tag]`** (PR #111) — `up` ajoute le registre de la plateforme et rejette une valeur qui contient `/`.
-- **DigitalOcean utilise le registre de conteneurs du compte** (PR #111) — `up` ne crée plus de registre `{name}-{env}` et `down` n'en supprime plus ; DigitalOcean n'autorise qu'un registre par compte.
-- **Les pilotes de déploiement déclarent leur registre** (PR #111) — `BaseDriver` reçoit `prepare_registry()` et un `registry_auth()` surchargeable. `prepare_registry()` n'est pas abstraite : les sous-classes de pilote tierces existantes s'instancient donc toujours ; `deploy up` lève `NotImplementedError` pour un pilote qui ne l'implémente pas.
-- **La fiche d'agent pointe vers de vraies routes** (PR #115) — `api_endpoints[].url` et ses exemples utilisent désormais `/api/supervaizer/agents/{slug}`, et `human_url` pointe vers la page d'instructions de l'agent, qui exige `X-API-Key` comme toute route `/api/*`. `authentication` déclare l'en-tête `X-API-Key` au lieu de `none`. Changement de comportement pour les consommateurs de la fiche : `authentication.type` vaut désormais `apiKey` ; `version_info.latest` (toujours égal à `current`), l'URL morte `/changelog/{slug}` et `logo_url` (aucune route ne le servait) sont supprimés ; `version_info.changelog_url` n'apparaît que si l'agent définit `release_notes_url`. Studio ne lit que l'extension `supervaizer.v2` de la fiche ; il n'est donc pas concerné.
-- **Dépendances** — anyio 4.14.2 (PR #102) ; httpcore2 2.10.0 (PR #100) ; httpx2 2.12.0 (PR #101) ; urllib3 2.8.0 (PR #105) ; virtualenv 21.7.13 (PR #106) ; `actions/checkout` 7.0.1 (PR #97) ; `astral-sh/setup-uv` 10.0.1 (PR #96) ; `trufflesecurity/trufflehog` 3.97.1 (PR #98) ; workflows réutilisables `google/osv-scanner-action` 2.5.1 (PR #95, #99). Versions minimales relevées (PR #122) : extra `deploy` boto3 1.43.108, docker 7.2.0, google-cloud-artifact-registry 1.23.0, google-cloud-run 0.16.2, google-cloud-secret-manager 2.31.0 ; extra `dev` hatch 1.18.1, mypy 2.4.0, pre-commit 4.6.2, pytest-mock 3.16.0, ruff 0.16.10.
+- **Shorter v2 on-ramp** (PR #121) — `build_v2_agent_registration` needs only `agent_slug`, `display_name`, and `a2ui_catalog_version`. `agent_id` defaults to the slug, `controller_url` to `/a2a`, and `agent_card_url` to `/.well-known/agents/<slug>_agent.json` (the unversioned card route); explicit values keep their behavior. `supervaizer scaffold` generates a minimal Supervaizer v2 controller (one registration, one `job.start` surface, one `job.start` action) instead of the v1 `AgentMethod` template. `docs/api/openapi.json` is regenerated from it, so the v1 job routes of the old example leave the published reference; the SDK still serves them for v1 agents. The README quick start is a single short v2 agent.
+- **v1 methods are optional for v2 agents** (PR #114) — `Server(agents=[agent])` no longer raises `Agent <name> has no methods defined` when the `/api` router is mounted (Studio account or `SUPERVAIZER_LOCAL_MODE=true`) and the agent declares only `supervaizer_v2_registration`. Such agents keep the agent-level routes (info, instructions, parameter validation, `/parameters`) but get no v1 job routes (`/jobs`, `/stop`, `/status`); Studio runs their jobs through `/a2a`. The registration payload is unchanged (`methods: {}`). An agent with neither `methods` nor a v2 registration still raises. The README v2 sample drops its placeholder `job_start` method.
+- **Documentation audit** (PR #104) — README, AGENTS.md, CONTRIBUTING.md, SECURITY.md, and `docs/` verified against the 1.6.0 code. Fixed: admin UI path and access model (`/manage`, Tailscale-gated, `ADMIN_ALLOWED_IPS` removed), the README v2 sample (`mission_id`, explicit `V2ActionDefinition`), Studio connection (`Account` wiring and the `SUPERVAIZER_WORKSPACE_AUTH_*` launch requirement), CLI reference (actual `deploy` options, non-functional `--reload`/`--debug`), persistence (the singleton ignores `db_path`; no `CachingMiddleware`), workspace authorization (`WorkspaceAuthorizationClaims`, exact bootstrap ids, env vars), CONTRIBUTING (mypy path, 88 columns, gitmoji commits, PRs target `develop`), and SECURITY (supported versions, actual branch rulesets). `docs/2025_08_ADMIN_README.md` and `docs/2025_08_REST_API.md` rewritten; `docs/2025_10_LOCAL_TESTING.md` marked legacy; RFC statuses updated; `GEMINI.md` and `.cursorrules` now point to `AGENTS.md`.
+- **Deploy credentials stay out of the image** (PR #111) — The generated Dockerfile no longer bakes `SUPERVAIZE_API_KEY` and the other host variables in as `ARG`/`ENV`; `up` passes them at runtime and stores `SUPERVAIZE_API_KEY` in the platform secret manager. `docker-compose.yml` and the DigitalOcean app spec are written with mode `600`, and `deploy local` publishes its port on `127.0.0.1` only.
+- **`deploy up --image` takes `name[:tag]`** (PR #111) — `up` adds the platform registry and rejects a value that contains `/`.
+- **DigitalOcean uses the account container registry** (PR #111) — `up` no longer creates a `{name}-{env}` registry and `down` no longer deletes it; DigitalOcean allows one registry per account.
+- **Deployment drivers declare their registry** (PR #111) — `BaseDriver` gains `prepare_registry()` and an overridable `registry_auth()`. `prepare_registry()` is not abstract, so existing third-party driver subclasses still instantiate; `deploy up` raises `NotImplementedError` for a driver that does not implement it.
+- **Agent Card points at real routes** (PR #115) — `api_endpoints[].url` and its examples now use `/api/supervaizer/agents/{slug}`, and `human_url` points at the agent's instructions page, which needs `X-API-Key` like every `/api/*` route. `authentication` declares the `X-API-Key` header instead of `none`. Behavior change for card consumers: `authentication.type` is now `apiKey`; `version_info.latest` (always equal to `current`), the dead `/changelog/{slug}` URL, and `logo_url` (no route served it) are removed; `version_info.changelog_url` appears only when the agent sets `release_notes_url`. Studio reads only the card's `supervaizer.v2` extension, so it is not affected.
+- **Dependencies** — anyio 4.14.2 (PR #102); httpcore2 2.10.0 (PR #100); httpx2 2.12.0 (PR #101); urllib3 2.8.0 (PR #105); virtualenv 21.7.13 (PR #106); `actions/checkout` 7.0.1 (PR #97); `astral-sh/setup-uv` 10.0.1 (PR #96); `trufflesecurity/trufflehog` 3.97.1 (PR #98); `google/osv-scanner-action` reusable workflows 2.5.1 (PR #95, #99). Minimum versions raised (PR #122): `deploy` extra boto3 1.43.108, docker 7.2.0, google-cloud-artifact-registry 1.23.0, google-cloud-run 0.16.2, google-cloud-secret-manager 2.31.0; `dev` extra hatch 1.18.1, mypy 2.4.0, pre-commit 4.6.2, pytest-mock 3.16.0, ruff 0.16.10.
 
-### Déprécié {#deprecated}
+### Deprecated
 
-- **`supervaizer start --debug` et `--reload`** (PR #111) — Les deux options fonctionnent encore mais sont masquées dans `--help` et affichent un avertissement de dépréciation. `--debug` définit toujours `SUPERVAIZER_DEBUG` et active le mode débogage FastAPI dans le repli `--local` sans script ; `Server` lui-même ne lit jamais la variable. `--reload` définit toujours `SUPERVAIZER_RELOAD`, mais le repli ne la transmet plus à uvicorn, où elle provoquait un plantage (`You must pass the application as an import string`). Pour le mode débogage, définissez `debug=True` sur le `Server` dans un script de contrôle. Redémarrez après chaque changement de code.
+- **`supervaizer start --debug` and `--reload`** (PR #111) — Both options still run but are hidden from `--help` and print a deprecation warning. `--debug` still sets `SUPERVAIZER_DEBUG` and turns on FastAPI debug mode in the no-script `--local` fallback; `Server` itself never reads the variable. `--reload` still sets `SUPERVAIZER_RELOAD`, but the fallback no longer passes it to uvicorn, where it crashed (`You must pass the application as an import string`). For debug mode, set `debug=True` on the `Server` in a control script. Restart after code changes.
 
-### Supprimé {#removed}
+### Removed
 
-- **Documents obsolètes et bloc TODO** (PR #104) — `docs/2025_04_API_REFERENCE.md` (exemples v1 qui ne s'exécutent plus), `docs/2025_08_PROTOCOLS.md` (sous-ensemble de `2026_05_PROTOCOLS.md`), les plans de `docs/superpowers/` (fonctionnalités livrées ou retirées) et le bloc `TODO` du CHANGELOG. `docs/2025_08_PARAMETER_VALIDATION_IMPLEMENTATION.md` réduit à `docs/2025_08_PARAMETER_VALIDATION.md`.
-- **Liste d'autorisation d'administration inutilisée et `Server.verify_api_key`** (PR #112) — Supprime `admin/ip_allowlist.py` (`ADMIN_ALLOWED_IPS`, inutilisé depuis la 0.15.0), `Server.verify_api_key` / `Server.api_key_header` (les contrôles de clé d'API se trouvent sur le routeur) et `tools/test_admin.py`.
-- **Scripts de test rapide à la racine** (PR #111) — `test_local.py` (il exécutait `python -m supervaizer`, qui n'a pas de `__main__` ; utilisez `supervaizer deploy local`) et `test_dockerfile_generation.py` (en-tête de licence uniquement).
-- **Options de déploiement sans effet** (PR #111) — `deploy up --yes`, `deploy up --no-rollback` et `--verbose` sur `deploy plan`, `up`, `down` et `status` ne faisaient rien. Elles échouent désormais comme options inconnues. `deploy down --yes` et `--verbose` sur `deploy local` et `clean` restent disponibles.
+- **Stale docs and TODO block** (PR #104) — `docs/2025_04_API_REFERENCE.md` (v1 examples that no longer run), `docs/2025_08_PROTOCOLS.md` (subset of `2026_05_PROTOCOLS.md`), `docs/superpowers/` plans (shipped or removed features), and the CHANGELOG `TODO` block. `docs/2025_08_PARAMETER_VALIDATION_IMPLEMENTATION.md` trimmed to `docs/2025_08_PARAMETER_VALIDATION.md`.
+- **Dead admin allowlist and `Server.verify_api_key`** (PR #112) — Deletes `admin/ip_allowlist.py` (`ADMIN_ALLOWED_IPS`, unused since 0.15.0), `Server.verify_api_key` / `Server.api_key_header` (API-key checks live on the router), and `tools/test_admin.py`.
+- **Root-level smoke scripts** (PR #111) — `test_local.py` (it ran `python -m supervaizer`, which has no `__main__`; use `supervaizer deploy local`) and `test_dockerfile_generation.py` (license header only).
+- **No-op deploy flags** (PR #111) — `deploy up --yes`, `deploy up --no-rollback`, and `--verbose` on `deploy plan`, `up`, `down`, and `status` did nothing. They now fail as unknown options. `deploy down --yes` and `--verbose` on `deploy local` and `clean` remain.
 
-### Corrigé {#fixed-2}
+### Fixed
 
-- **Les pages `/manage` n'exposent plus la clé d'API** (PR #116) — Chaque page d'administration plaçait la `SUPERVAIZER_API_KEY` à portée d'écriture dans un attribut `data-admin-key` du `<body>`, et la page du workbench l'intégrait aussi dans son script. Toute personne pouvant ouvrir `/manage` pouvait lire la clé et appeler avec elle les routes `/api/*` à portée d'écriture. Depuis la 0.15.0, `require_tailscale` protège `/manage` et ses points de terminaison n'ont pas besoin de clé ; les modèles et `workbench-form.js` ne la reçoivent ni ne l'envoient donc plus. La page `/manage/job-start-test` et `job-start-form.js` sont supprimés : la page ne chargeait jamais le script, et le script visait un chemin d'agent qui n'existe pas.
-- **Les réponses et le stockage des jobs ne contiennent plus de paramètres déchiffrés** (PR #118) — `POST /api/supervaizer/agents/{slug}/jobs` renvoyait la liste `agent_parameters` déchiffrée, valeurs secrètes comprises, et `Job.to_dict` l'écrivait dans le magasin de jobs. `AbstractJob.agent_parameters` est désormais exclu de la sérialisation et de `repr` ; la méthode de l'agent reçoit toujours les valeurs à l'exécution. `service_job_custom` transmet sa liste déchiffrée à cette seule exécution (nouvel argument `agent_parameters` de `Agent.job_start`), car un job rechargé depuis le stockage ne la possède plus, et les journaux de débogage de `job_start` et `_execute` ne l'affichent plus. Les enregistrements de job sauvegardés avant cette version conservent leurs paramètres, car le magasin fusionne les mises à jour : après la mise à niveau, supprimez `agent_parameters` des enregistrements `Job` dans `$DATA_STORAGE_PATH/entities.json` (`./data/entities.json` par défaut). Changement de comportement : `Job.to_dict`, la réponse de démarrage du job et le schéma OpenAPI `Job` n'incluent plus `agent_parameters`.
-- **Configuration de paramètres d'enregistrement vide valide** (PR #109) — Les agents sans définition de paramètres envoient désormais une liste vide au lieu de `null`.
-- **Diagnostics d'erreur HTTP plus sûrs** (PR #107, #108) — La sortie curl de diagnostic masque les en-têtes d'autorisation et de clé d'API, les détails d'événements sérialisés censurent les clés d'API et les champs de jeton, et les erreurs HTTP journalisent le statut distant et l'identifiant de requête.
-- **`just dev` démarre le contrôleur** (PR #111) — La recette exécutait `uvicorn controller:app --reload`, mais il n'existe aucun module `controller`. `just dev` est désormais un alias de `just local` (`uv run supervaizer start --local`).
-- **Indication d'actualisation correcte** (PR #111) — Lorsque `supervaize_instructions.html` existe déjà, la CLI indique désormais `supervaizer scaffold refresh-instructions` au lieu de `supervaizer refresh-instructions`, qui n'existe pas.
-- **Les hooks Git exécutent les contrôles pre-commit** (PR #111) — `just install-hooks` installait les hooks de `.pre-commit-config.yaml` dans `.git/hooks`, puis réglait `core.hooksPath=.githooks`, si bien que Git les ignorait, et `.githooks/pre-commit` n'appelait qu'un script `pre-commit-user` qui n'existait pas. `.githooks/pre-commit` exécute désormais l'étape pre-commit (Ruff, mypy, en-tête de licence) sur les fichiers indexés et refuse toujours un `git commit` simple sur `gitbutler/workspace` ; le nouveau `.githooks/commit-msg` exécute les contrôles gitmoji et commitizen. `.githooks/post-commit` lit `src/supervaizer/__version__.py`, de sorte qu'un commit de changement de version reçoit l'étiquette `vX.Y.Z` au lieu de `v`. `just install-hooks` ne fait plus que régler `core.hooksPath`. Le `.githooks/post-checkout` géré par GitButler, qui se supprimait de l'arborescence à chaque changement de branche hors de `gitbutler/workspace`, est supprimé. `just ship` passe `--no-verify` à sa fusion de publication, car le hook commit-msg rejette le titre `[MINOR]`. `but commit` de GitButler n'exécute pas les hooks Git.
-- **Le hook post-commit n'étiquette que les versions de publication** (PR #119) — Un `git commit` simple de `just version-dev on` créait une étiquette locale `vX.Y.Z.dev0`, et `just version-dev off` échouait avec `tag 'vX.Y.Z' already exists` tout en affichant `Created tag`. Le hook appelle désormais `just tag-version`, qui n'étiquette que les versions `X.Y.Z`, ignore une étiquette existante et n'affiche `Created tag` que si `git tag` réussit.
-- **`deploy up` pousse l'image qu'il déploie** (PR #111) — `up` pousse désormais l'image construite vers le registre de la plateforme (Artifact Registry, ECR ou le registre du compte DigitalOcean, avec des identifiants de courte durée) et déploie cette référence. Auparavant, Cloud Run et App Runner pointaient vers une image jamais poussée, et DigitalOcean utilisait une source GitHub fictive. Cloud Run déploie désormais avec `allow_missing` et attend la fin de l'opération ; App Runner reçoit une table de chaînes dans `RuntimeEnvironmentVariables` et les ARN de secrets dans `RuntimeEnvironmentSecrets` ; les variables `SECRET` de DigitalOcean portent leur valeur.
-- **Les conteneurs déployés reçoivent les variables que le serveur lit** (PR #111) — Les secrets générés arrivent sous les noms `SUPERVAIZER_API_KEY` et `SUPERVAIZER_PRIVATE_KEY` (auparavant `{name}-{env}-api-key`, `{name}-{env}-rsa-key` et `SV_RSA_PRIVATE_KEY`), et le niveau de journalisation sous `SUPERVAIZER_LOG_LEVEL` (auparavant `SV_LOG_LEVEL`). `SUPERVAIZER_SERVER_ID` et les variables `SUPERVAIZER_WORKSPACE_AUTH_*` sont transmis, de sorte qu'un contrôleur v2 enregistré dans Studio démarre dans le conteneur. `--port` définit désormais aussi `SUPERVAIZER_PORT`, en plus du port du conteneur.
-- **Contrôle de santé et Compose de `deploy local`** (PR #111) — Le contrôle de santé interroge `/.well-known/health` (la route `/agents/health` n'existe plus), les commandes utilisent Docker Compose v2 (`docker compose`), le `SUPERVAIZE_API_KEY` de l'hôte n'est plus remplacé par la clé de test du contrôleur, et les valeurs multilignes comme les clés PEM sont placées entre guillemets dans `docker-compose.yml`.
-- **Le lancement s'arrête quand la recherche de l'agent dans Studio échoue** (PR #120) — `Agent.update_agent_from_server` journalisait un `GET /agents/{id}` ou `/agents/by-slug/{slug}` en échec puis renvoyait `None`, si bien que `Server.launch` continuait sans le statut ni les paramètres Studio de l'agent. Il lève désormais `RuntimeError` en nommant le slug, `server_agent_id`, l'URL et le statut HTTP. Une erreur 404 de Studio masquait ainsi un `Agent ID mismatch`. Changement de comportement : un contrôleur enregistré dans Studio ne démarre plus tant que Studio ne peut pas renvoyer son agent. Le mode local (sans compte Studio) renvoie toujours `None`.
-- **La validation des paramètres accepte la charge utile de démarrage du job** (PR #115) — `POST /api/supervaizer/agents/{slug}/validate-agent-parameters` transformait la liste déchiffrée d'objets `{name, value}` envoyée par Studio en clés `param_0`, `param_1`, ..., qui échouaient ensuite comme inconnues. Le démarrage d'un job (`Job.new`) n'accepte que cette liste ; un agent avec des paramètres obligatoires n'avait donc aucune charge utile qui passe les deux. La route lit désormais la liste par `name` : une même charge utile chiffrée passe les deux. La forme dict `{NAME: value}` reste acceptée pour la validation uniquement ; le démarrage d'un job exige toujours la liste. Un élément de liste sans `name` de type chaîne et sans `value`, ou une charge utile d'un autre type, échoue désormais avec une erreur claire au lieu d'être validé comme vide.
-- **Liens du modèle de page d'accueil du déploiement** (PR #115) — `deploy/templates/index.html` pointait vers `/admin` et `/console` ; il pointe désormais vers `/manage` et `/manage/console`.
-- **Reprise des points de contrôle de règles** (PR #113) — Une livraison de reprise anticipée réveille les attentes actives, les propositions reprises conservent l'identité de l'étape, et les réponses perdues ne relancent que l'évaluation. L'exécution d'origine et la reprise simultanées ne peuvent pas faire avancer une étape deux fois.
-- **L'ensemble de règles Ruff est explicite** (PR #123) — Ruff 0.16 a élargi son ensemble de règles par défaut, et le contrôle `pre-commit` échouait avec 266 constats. `[tool.ruff.lint] select = ["E4", "E7", "E9", "F"]` conserve les règles qui s'exécutaient auparavant. Ruff 0.16 formate aussi les blocs de code Python dans le Markdown ; trois fichiers de documentation sont donc reformatés.
+- **`/manage` pages no longer expose the API key** (PR #116) — Every admin page put the write-scope `SUPERVAIZER_API_KEY` in a `data-admin-key` attribute on `<body>`, and the workbench page also inlined it in its script. Anyone who could open `/manage` could read the key and call the write-scope `/api/*` routes with it. Since 0.15.0, `require_tailscale` gates `/manage` and its endpoints need no key, so the templates and `workbench-form.js` no longer receive or send it. The `/manage/job-start-test` page and `job-start-form.js` are removed: the page never loaded the script, and the script targeted an agent path that does not exist.
+- **Job responses and storage no longer hold decrypted parameters** (PR #118) — `POST /api/supervaizer/agents/{slug}/jobs` returned the decrypted `agent_parameters` list, secret values included, and `Job.to_dict` wrote it to the job store. `AbstractJob.agent_parameters` is now excluded from serialization and `repr`; the agent method still gets the values at run time. `service_job_custom` passes its decrypted list to that run only (new `Agent.job_start` `agent_parameters` argument), because a job reloaded from storage no longer has it, and the `job_start` and `_execute` debug logs no longer print it. Job records saved before this release keep their parameters, because the store merges updates: after you upgrade, remove `agent_parameters` from the `Job` records in `$DATA_STORAGE_PATH/entities.json` (default `./data/entities.json`). Behavior change: `Job.to_dict`, the job start response, and the OpenAPI `Job` schema no longer include `agent_parameters`.
+- **Valid empty registration parameter setup** (PR #109) — Agents without parameter definitions now send an empty list instead of `null`.
+- **Safer HTTP error diagnostics** (PR #107, #108) — Diagnostic curl output masks authorization and API-key headers, serialized event details redact API keys and token fields, and HTTP errors log the remote status and request ID.
+- **`just dev` starts the controller** (PR #111) — The recipe ran `uvicorn controller:app --reload`, but there is no `controller` module. `just dev` is now an alias of `just local` (`uv run supervaizer start --local`).
+- **Correct refresh hint** (PR #111) — When `supervaize_instructions.html` already exists, the CLI now points to `supervaizer scaffold refresh-instructions` instead of the nonexistent `supervaizer refresh-instructions`.
+- **Git hooks run the pre-commit checks** (PR #111) — `just install-hooks` installed the `.pre-commit-config.yaml` hooks in `.git/hooks` and then set `core.hooksPath=.githooks`, so Git ignored them, and `.githooks/pre-commit` only called a `pre-commit-user` script that did not exist. `.githooks/pre-commit` now runs the pre-commit stage (Ruff, mypy, license header) on the staged files and still refuses a plain `git commit` on `gitbutler/workspace`; the new `.githooks/commit-msg` runs the gitmoji and commitizen checks. `.githooks/post-commit` reads `src/supervaizer/__version__.py`, so a version-bump commit is tagged `vX.Y.Z` instead of `v`. `just install-hooks` only sets `core.hooksPath`. Removed the GitButler-managed `.githooks/post-checkout`, which deleted itself from the tree on each checkout away from `gitbutler/workspace`. `just ship` passes `--no-verify` to its release merge, because the commit-msg hook rejects the `[MINOR]` title. GitButler's `but commit` does not run Git hooks.
+- **Post-commit hook tags release versions only** (PR #119) — A plain `git commit` of `just version-dev on` created a local `vX.Y.Z.dev0` tag, and `just version-dev off` failed with `tag 'vX.Y.Z' already exists` but still printed `Created tag`. The hook now calls `just tag-version`, which tags only `X.Y.Z` versions, skips an existing tag, and prints `Created tag` only when `git tag` succeeds.
+- **`deploy up` pushes the image it deploys** (PR #111) — `up` now pushes the built image to the platform registry (Artifact Registry, ECR, or the account DigitalOcean registry, with short-lived credentials) and deploys that reference. Before, Cloud Run and App Runner pointed at an image that was never pushed, and DigitalOcean used a placeholder GitHub source. Cloud Run now deploys with `allow_missing` and waits for the operation; App Runner gets a string map in `RuntimeEnvironmentVariables` and secret ARNs in `RuntimeEnvironmentSecrets`; DigitalOcean `SECRET` envs carry their value.
+- **Deployed containers get the variables the server reads** (PR #111) — Generated secrets arrive as `SUPERVAIZER_API_KEY` and `SUPERVAIZER_PRIVATE_KEY` (was `{name}-{env}-api-key`, `{name}-{env}-rsa-key`, and `SV_RSA_PRIVATE_KEY`), and the log level as `SUPERVAIZER_LOG_LEVEL` (was `SV_LOG_LEVEL`). `SUPERVAIZER_SERVER_ID` and the `SUPERVAIZER_WORKSPACE_AUTH_*` variables are forwarded, so a Studio-registered v2 controller starts in the container. `--port` now sets `SUPERVAIZER_PORT` as well as the container port.
+- **`deploy local` health check and Compose** (PR #111) — The health check probes `/.well-known/health` (the `/agents/health` route no longer exists), commands use Docker Compose v2 (`docker compose`), the host `SUPERVAIZE_API_KEY` is no longer replaced by the controller test key, and multi-line values such as PEM keys are quoted in `docker-compose.yml`.
+- **Launch stops when the Studio agent lookup fails** (PR #120) — `Agent.update_agent_from_server` used to log a failed `GET /agents/{id}` or `/agents/by-slug/{slug}` and return `None`, so `Server.launch` kept going without the agent's Studio status or parameters. It now raises `RuntimeError` naming the slug, `server_agent_id`, URL, and HTTP status. A 404 from Studio hid an `Agent ID mismatch` this way. Behavior change: a Studio-registered controller no longer starts while Studio cannot return its agent. Local mode (no Studio account) still returns `None`.
+- **Parameter validation accepts the job-start payload** (PR #115) — `POST /api/supervaizer/agents/{slug}/validate-agent-parameters` turned the decrypted list of `{name, value}` objects that Studio sends into `param_0`, `param_1`, ... keys, which then failed as unknown. Job start (`Job.new`) only accepts that list, so an agent with required parameters had no payload that passed both. The route now reads the list by `name`, so one encrypted payload passes both. The `{NAME: value}` dict form stays accepted for validation only; job start still requires the list. A list item without a string `name` and a `value`, or a payload of another type, now fails with a clear error instead of being validated as empty.
+- **Deploy home-page template links** (PR #115) — `deploy/templates/index.html` linked to `/admin` and `/console`; it now links to `/manage` and `/manage/console`.
+- **Rule checkpoint recovery** (PR #113) — Early resume delivery wakes live waiters, resumed proposals retain step identity, and lost after responses retry only evaluation. Concurrent original execution and recovery cannot advance a step twice.
+- **Ruff rule set is explicit** (PR #123) — Ruff 0.16 enlarged its default rule set, and the `pre-commit` check failed with 266 findings. `[tool.ruff.lint] select = ["E4", "E7", "E9", "F"]` keeps the rules that ran before. Ruff 0.16 also formats Python code blocks in Markdown, so three docs files are reformatted.
 
 ### Tests
 
 `just test`
 
-| Statut     | Nombre |
-| ---------- | ------ |
-| ✅ Réussis | 808    |
-| 🤔 Ignorés | 0      |
-| 🔴 Échoués | 0      |
-| ⏱️ en      | 43s    |
+| Status     | Count |
+| ---------- | ----- |
+| ✅ Passed  | 808   |
+| 🤔 Skipped | 0     |
+| 🔴 Failed  | 0     |
+| ⏱️ in      | 43s   |
 
 ## [1.6.0] - 2026-08-30
 
-### Ajouté {#added-4}
+### Added
 
-- **Portée et mutabilité déclarées des actions (#92)** — `V2AgentCapabilities.actions` est désormais `list[V2ActionDefinition]` au lieu d'une `list[str]` opaque. Chaque action déclare `id`, `mutating` (l'invoquer change-t-il l'état côté agent ?) et `scope` (`workspace` / `mission` / `job`), afin qu'un consommateur puisse autoriser et regrouper les actions sans analyser l'identifiant. `id` est fourni par l'appelant au moment de l'invocation ; en tirer une décision d'autorisation remet donc cette décision entre les mains de l'appelant.
+- **Declared action scope and mutability (#92)** — `V2AgentCapabilities.actions` is now `list[V2ActionDefinition]` instead of an opaque `list[str]`. Each action declares `id`, `mutating` (does invoking it change agent-side state?), and `scope` (`workspace` / `mission` / `job`), so a consumer can authorize and group actions without pattern-matching the identifier. `id` is caller-supplied at invocation time, so deriving an authorization decision from it puts that decision in the caller's hands.
 
-  Les simples chaînes restent acceptées partout où une liste d'actions est attendue — dans `build_v2_agent_registration(actions=...)` et lors de la validation d'une charge utile d'enregistrement — et sont converties en `mutating=True, scope="job"`, la lecture en échec fermé qui correspond au comportement actuel. Seule la forme sérialisée change : `capabilities.actions` émet désormais des objets. Les consommateurs doivent accepter les deux, car les agents figés sur d'anciennes versions de Supervaizer continuent d'envoyer des chaînes simples. Aucune version de protocole ne distingue les deux formes : `versions.a2ui_version` et `versions.a2a_version` couvrent le catalogue de surfaces et le protocole A2A, pas la charge utile d'enregistrement.
+  Plain strings are still accepted everywhere a list of actions is taken — in `build_v2_agent_registration(actions=...)` and when validating a registration payload — and coerce to `mutating=True, scope="job"`, the fail-closed reading that matches today's behaviour. Only the serialized form changes: `capabilities.actions` now emits objects. Consumers must accept both, because agents pinned to older Supervaizer releases keep sending bare strings. No protocol version discriminates the two shapes: `versions.a2ui_version` and `versions.a2a_version` cover the surface catalog and the A2A protocol, not the registration payload.
 
-  Le constructeur déduit les métadonnées de la définition dont provient chaque action : les actions de ressource prennent `V2ResourceDefinition.scope`, les requêtes de jeu de données sont `mutating=False`, `V2JobSetupPolicy.preview_action` est `mutating=False`, et les actions de liaison d'espace de travail sont de portée `workspace`. Les identifiants d'opération de ressource sont libres ; les opérations restent donc `mutating=True` sauf déclaration contraire de l'agent.
+  The builder derives the metadata from the definition each action comes from: resource actions take `V2ResourceDefinition.scope`, dataset queries are `mutating=False`, `V2JobSetupPolicy.preview_action` is `mutating=False`, and workspace binding actions are `workspace`-scoped. Resource operation ids are freeform, so operations stay `mutating=True` unless the agent declares otherwise.
 
-  La priorité des métadonnées est explicite > déduite > nue : une `V2ActionDefinition` explicite dans `actions=` remplace les métadonnées déduites — c'est ainsi que se déclare un `resource.invoice.reconcile` de portée job sur une ressource de portée espace de travail — tandis qu'une simple chaîne d'identifiant ne déclare rien et s'en remet à la définition dont elle provient. La priorité porte sur les métadonnées, pas sur la position : un identifiant déclaré des deux façons dans `actions=` garde les métadonnées explicites quelle que soit la forme qui vient en premier, et la première mention fixe quand même l'ordre.
+  Metadata precedence is explicit > derived > bare: an explicit `V2ActionDefinition` in `actions=` overrides the derived metadata — that is how a job-scoped `resource.invoice.reconcile` on a workspace-scoped resource is declared — while a bare id string declares nothing and defers to the definition it was derived from. Precedence is about metadata, not position: an id declared both ways within `actions=` keeps the explicit metadata regardless of which form comes first, and the earlier mention still fixes the order.
 
-- **`V2DatasetDefinition.scope`** — Reprend `V2ResourceDefinition.scope` (`workspace` / `mission` / `job`, `workspace` par défaut) afin que les actions de requête de jeu de données portent une portée déclarée plutôt que supposée.
+- **`V2DatasetDefinition.scope`** — Mirrors `V2ResourceDefinition.scope` (`workspace` / `mission` / `job`, defaulting to `workspace`) so dataset query actions carry a declared scope rather than an assumed one.
 
-- **`V2AwaitingState.reopenable`** — Déclare si une étape d'attente déjà traitée peut être rouverte et renvoyée avec des valeurs modifiées. `False` par défaut ; auparavant, les consommateurs le déduisaient d'une sous-chaîne de `surface`.
+- **`V2AwaitingState.reopenable`** — Declares whether an already-answered awaiting step may be reopened and resubmitted with edited values. Defaults to `False`; previously consumers inferred this from a substring of `surface`.
 
 ### Tests
 
 `just test`
 
-| Statut     | Nombre |
-| ---------- | ------ |
-| ✅ Réussis | 698    |
-| 🤔 Ignorés | 0      |
-| 🔴 Échoués | 0      |
-| ⏱️ en      | 67s    |
+| Status     | Count |
+| ---------- | ----- |
+| ✅ Passed  | 698   |
+| 🤔 Skipped | 0     |
+| 🔴 Failed  | 0     |
+| ⏱️ in      | 67s   |
 
 ## [1.5.0] - 2026-08-28
 
-### Ajouté {#added-5}
+### Added
 
-- **Contrat générique de configuration de job** — Le nouveau `V2JobSetupPolicy` sur `V2JobPolicy.setup` permet à un agent de déclarer les actions que Studio peut utiliser pour prévisualiser, démarrer et soumettre la configuration d'un job (`preview_action`, `start_action`, `submit_action`, valant par défaut `job.start.preview`, `job.start` et `step.awaiting.submit`), les contextes auxquels ces actions s'appliquent (`action_scopes`) et une charge utile `plan` opaque. Les actions déclarées sont intégrées à la liste des actions de capacité de l'enregistrement. `V2ActionResult.setup_plan` renvoie à Studio le plan de l'agent. `V2JobSetupPolicy` est exporté au niveau du paquet. Additif uniquement ; les agents qui omettent `setup` ne sont pas concernés.
+- **Generic job setup contract** — New `V2JobSetupPolicy` on `V2JobPolicy.setup` lets an agent declare the actions Studio may use to preview, start, and submit a job setup (`preview_action`, `start_action`, `submit_action`, defaulting to `job.start.preview`, `job.start`, and `step.awaiting.submit`), the contexts those actions apply to (`action_scopes`), and an opaque `plan` payload. Declared actions are folded into the registration's capability action list. `V2ActionResult.setup_plan` carries the agent's plan back to Studio. `V2JobSetupPolicy` is exported at package level. Additive only; agents that omit `setup` are unaffected.
 
-  `action_scopes` vaut par défaut une liste vide : un agent qui adhère avec `setup: {}` ne déclare aucune portée au lieu de prétendre couvrir tout `workspace`, `job`, `case` et `step`. Cela correspond à `V2JobSyncPolicy.supported_statuses` et évite d'annoncer une prise en charge de contexte que l'agent n'a jamais configurée. Les trois identifiants d'action sont validés comme non vides : un identifiant vide est donc rejeté à l'enregistrement, au lieu d'être silencieusement retiré de `capabilities.actions` tout en apparaissant dans `job_policy.setup` sérialisé. La même validation a été appliquée à `V2JobSyncPolicy.action`, qui présentait la même lacune.
+  `action_scopes` defaults to an empty list: an agent that opts in with `setup: {}` declares no scopes rather than claiming all of `workspace`, `job`, `case`, and `step`. This matches `V2JobSyncPolicy.supported_statuses` and avoids advertising context support the agent never configured. The three action ids are validated as non-blank, so a blank id is rejected at registration instead of being silently dropped from `capabilities.actions` while still appearing in the serialized `job_policy.setup`. The same validation was applied to `V2JobSyncPolicy.action`, which had the identical gap.
 
-### Modifié {#changed-4}
+### Changed
 
-- **Référence du modèle et OpenAPI régénérées** — `docs/model_reference/` et `docs/api/openapi.json` ont été reconstruits à partir des modèles actuels, intégrant le contrat de configuration de job ainsi que la dérive accumulée depuis `0.20.1`. `V2JobSetupPolicy` est désormais déclaré avant `V2JobPolicy` afin que la référence publique affiche le vrai type au lieu d'un `ForwardRef`.
+- **Regenerated model reference and OpenAPI** — `docs/model_reference/` and `docs/api/openapi.json` were rebuilt from the current models, picking up the job setup contract along with accumulated drift since `0.20.1`. `V2JobSetupPolicy` is now declared before `V2JobPolicy` so the public reference renders the real type instead of a `ForwardRef`.
 
-### Corrigé {#fixed-3}
+### Fixed
 
-- **Publication PyPI (Metadata 2.5)** — Épingle `pypa/gh-action-pypi-publish` sur la v1.14.2 afin que les wheels hatchling ≥1.32 soient acceptés. Ignore l'incrément de version sauf si le commit déclencheur contient `[MAJOR]`/`[MINOR]`/`[PATCH]`.
+- **PyPI publish (Metadata 2.5)** — Pin `pypa/gh-action-pypi-publish` to v1.14.2 so hatchling ≥1.32 wheels upload. Skip version bump unless the triggering commit has `[MAJOR]`/`[MINOR]`/`[PATCH]`.
 
 ### Tests
 
 `just test`
 
-| Statut     | Nombre |
-| ---------- | ------ |
-| ✅ Réussis | 691    |
-| 🤔 Ignorés | 0      |
-| 🔴 Échoués | 0      |
-| ⏱️ en      | 65s    |
+| Status     | Count |
+| ---------- | ----- |
+| ✅ Passed  | 691   |
+| 🤔 Skipped | 0     |
+| 🔴 Failed  | 0     |
+| ⏱️ in      | 65s   |
 
 ## [1.4.0] - 2026-07-07
 
-### Ajouté {#added-6}
+### Added
 
-- **Synthèse de la revue de sécurité et de performance** — Ajout de `docs/2026_07_SECURITY_REVIEW.md`, une synthèse de haut niveau, sans action à mener, d'une revue de sécurité et de performance/scalabilité portant sur tout le code source (posture, contrôles vérifiés comme sains, nombre de constats par gravité et thèmes de correction). Conformément à `SECURITY.md`, les constats détaillés (emplacements, scénarios d'attaque, précisions de correction) passent par le canal privé de signalement des vulnérabilités et sont volontairement omis du dépôt public.
+- **Security & performance review summary** — Added `docs/2026_07_SECURITY_REVIEW.md`, a non-actionable high-level summary of a full-source security and performance/scalability review (posture, verified-sound controls, severity counts, and remediation themes). Per `SECURITY.md`, detailed findings (locations, attack scenarios, remediation specifics) are handled through the private vulnerability channel and are intentionally omitted from the public repository.
 
-### Corrigé {#fixed-4}
+### Fixed
 
-- **Contrôles de clé d'API renforcés** — Les clés d'API sont comparées en temps constant.
-- **Mode de test local plus sûr** — `supervaizer start --local` se lie par défaut à la boucle locale (`127.0.0.1`) au lieu de toutes les interfaces ; passez un `--host` explicite pour le changer.
-- **En-têtes de réponse de sécurité de base** — Les réponses définissent désormais `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` et `Strict-Transport-Security` (compatible avec le streaming/SSE).
-- **Moins de données sensibles dans les journaux** — Les valeurs des paramètres d'agent ne sont plus écrites dans les journaux pendant la validation des paramètres.
-- **Renforcement de l'exécution des étapes planifiées** — Le planificateur n'exécute que les méthodes déclarées par l'agent propriétaire du job de l'étape.
+- **Hardened API-key checks** — API keys are compared in constant time.
+- **Safer local test mode** — `supervaizer start --local` binds to loopback (`127.0.0.1`) by default instead of all interfaces; pass an explicit `--host` to override.
+- **Baseline security response headers** — Responses now set `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, and `Strict-Transport-Security` (streaming/SSE-safe).
+- **Reduced sensitive data in logs** — Agent parameter values are no longer written to logs during parameter validation.
+- **Scheduled-step execution hardening** — The scheduler only runs methods declared by the agent that owns the step's job.
 
 ### Tests
 
-| Statut     | Nombre |
-| ---------- | ------ |
-| ✅ Réussis | 683    |
-| 🤔 Ignorés | 0      |
-| 🔴 Échoués | 0      |
-| ⏱️ en      | 83s    |
+| Status     | Count |
+| ---------- | ----- |
+| ✅ Passed  | 683   |
+| 🤔 Skipped | 0     |
+| 🔴 Failed  | 0     |
+| ⏱️ in      | 83s   |
 
 ## [1.3.1] - 2026-07-02
 
-### Modifié {#changed-5}
+### Changed
 
-- **`pyproject.toml` (depuis la v1.3.0)** — Bornes inférieures d'exécution : FastAPI `>=0.139.0`, sse-starlette `>=3.4.5`, Typer `>=0.26.8`, Uvicorn `>=0.49.0`. **Extra `deploy` :** boto3 `>=1.43.39`, google-cloud-run `>=0.16.1`, google-cloud-secret-manager `>=2.23.0`. **Extra `dev` :** hatch `>=1.17.0`, pytest `>=9.1.1`, pytest-asyncio `>=1.4.0`, ruff `>=0.15.20`. Fichier de verrouillage actualisé via `uv lock`.
+- **`pyproject.toml` (since v1.3.0)** — Runtime lower bounds: FastAPI `>=0.139.0`, sse-starlette `>=3.4.5`, Typer `>=0.26.8`, Uvicorn `>=0.49.0`. **`deploy` extra:** boto3 `>=1.43.39`, google-cloud-run `>=0.16.1`, google-cloud-secret-manager `>=2.23.0`. **`dev` extra:** hatch `>=1.17.0`, pytest `>=9.1.1`, pytest-asyncio `>=1.4.0`, ruff `>=0.15.20`. Lock file refreshed via `uv lock`.
 
-### Corrigé {#fixed-5}
+### Fixed
 
-- **Test de portée des événements A2A** — `tests/test_a2a.py` parcourt désormais les enveloppes de routeurs inclus de FastAPI pour trouver `/a2a/events`, ce qui préserve l'assertion de portée en lecture sous FastAPI `0.139.0`.
+- **A2A event scope test** — `tests/test_a2a.py` now walks FastAPI included-router wrappers when locating `/a2a/events`, preserving the read-scope assertion under FastAPI `0.139.0`.
 
 ### Tests
 
-| Statut     | Nombre |
-| ---------- | ------ |
-| ✅ Réussis | 683    |
-| 🤔 Ignorés | 0      |
-| 🔴 Échoués | 0      |
-| ⏱️ en      | 56s    |
+| Status     | Count |
+| ---------- | ----- |
+| ✅ Passed  | 683   |
+| 🤔 Skipped | 0     |
+| 🔴 Failed  | 0     |
+| ⏱️ in      | 56s   |
 
 ## [1.3.0] - 2026-07-02
 
-### Ajouté {#added-7}
+### Added
 
-- **Contrat `context.assign`** — Nouveau contrat de transmission typé pour affecter à un job une sélection de contexte Studio figée : `V2ContextAssignment` (éléments, `mission_id`, `job_id`, `assigned_at`), `V2ContextAssignmentItem` (`ref`, `version`, `scope`, `title`) et l'identifiant d'action `V2_ACTION_CONTEXT_ASSIGN` dans `supervaizer.contracts`, exportés au niveau du paquet. Additif uniquement ; le routage utilise le mécanisme générique existant `Server.v2_action`.
+- **`context.assign` contract** — New typed wire contract for assigning a frozen Studio context selection to a job: `V2ContextAssignment` (items, `mission_id`, `job_id`, `assigned_at`), `V2ContextAssignmentItem` (`ref`, `version`, `scope`, `title`), and the `V2_ACTION_CONTEXT_ASSIGN` action id in `supervaizer.contracts`, exported at package level. Additive only; dispatch uses the existing generic `Server.v2_action` machinery.
 
 ### Tests
 
-- `tests/test_common.py` — sortie de journal JSON structurée pour les enregistrements de refus d'accès à l'API
+- `tests/test_common.py` — structured JSON log output for API access-denial records
 - `just test`
 
-| Statut     | Nombre |
-| ---------- | ------ |
-| ✅ Réussis | 677    |
-| 🤔 Ignorés | 0      |
-| 🔴 Échoués | 0      |
-| ⏱️ en      | 65s    |
+| Status     | Count |
+| ---------- | ----- |
+| ✅ Passed  | 677   |
+| 🤔 Skipped | 0     |
+| 🔴 Failed  | 0     |
+| ⏱️ in      | 65s   |
 
 ## [1.2.0] - 2026-05-27
 
-### Modifié {#changed-6}
+### Changed
 
-- **Nettoyage du lifespan FastAPI** — L'arrêt du contrôleur annule désormais la boucle d'arrière-plan des étapes planifiées et attend brièvement qu'elle s'arrête.
-- **Refactorisation du module serveur** — La configuration de démarrage du serveur, la persistance des informations d'exécution du serveur, les prises de contact d'enregistrement auprès de Studio et la gestion de la boucle des étapes planifiées sont extraites de `server.py` vers des modules ciblés, tout en préservant le comportement public de `Server`.
-- **Méthodes d'agent Supervaizer v2** — Les agents du SDK peuvent désormais déclarer des actions standard facultatives comme `agent.refresh`, ainsi que des actions d'agent personnalisées, via la même structure `AgentMethods` que celle des méthodes de job, et l'exécution A2A enregistre automatiquement ces gestionnaires.
-
-### Tests
-
-- `tests/test_server.py` — annulation de la tâche du planificateur et attente bornée à l'arrêt du lifespan FastAPI.
-- `tests/test_server_refactor_modules.py` — couverture de parité pour les utilitaires extraits de configuration du serveur, d'informations du serveur, d'enregistrement, de prise de contact et d'étapes planifiées.
-- `tests/test_a2a.py` — routage des méthodes d'agent standard et personnalisées via le contrôleur A2A v2.
-- `tests/test_agent.py` — enregistrement des méthodes v2 au niveau de l'agent et validation du contrat.
-- `tests/test_contracts.py` — sérialisation du contrat typé des méthodes d'agent.
+- **FastAPI lifespan cleanup** — Controller shutdown now cancels the scheduled-step background loop and waits briefly for it to stop.
+- **Server module refactor** — Split server startup configuration, runtime server info persistence, Studio registration handshakes, and scheduled-step loop management out of `server.py` into focused modules while preserving the public `Server` behavior.
+- **Supervaizer v2 agent methods** — SDK agents can now declare optional standard actions such as `agent.refresh` plus custom agent actions through the same `AgentMethods` structure used for job methods, and the A2A runtime registers those handlers automatically.
 
 ### Tests
 
-- `tests/test_common.py` — sortie de journal JSON structurée pour les enregistrements de refus d'accès à l'API
+- `tests/test_server.py` — scheduler task cancellation and bounded shutdown waiting during FastAPI lifespan shutdown.
+- `tests/test_server_refactor_modules.py` — parity coverage for the extracted server configuration, server info, registration, handshake, and scheduled-step helpers.
+- `tests/test_a2a.py` — standard and custom agent method dispatch through the v2 A2A controller.
+- `tests/test_agent.py` — agent-level v2 method registration and contract validation.
+- `tests/test_contracts.py` — typed agent method contract serialization.
+
+### Tests
+
+- `tests/test_common.py` — structured JSON log output for API access-denial records
 - `just test`
 
-| Statut     | Nombre |
-| ---------- | ------ |
-| ✅ Réussis | 672    |
-| 🤔 Ignorés | 0      |
-| 🔴 Échoués | 0      |
-| ⏱️ en      | 86s    |
+| Status     | Count |
+| ---------- | ----- |
+| ✅ Passed  | 672   |
+| 🤔 Skipped | 0     |
+| 🔴 Failed  | 0     |
+| ⏱️ in      | 86s   |
 
 ## [1.1.1] - 2026-05-20
 
-### Modifié {#changed-7}
+### Changed
 
-- **Sortie structurée pour Cloud Logging** — `SUPERVAIZER_LOG_FORMAT=json` fait désormais passer les journaux stderr du contrôleur en JSON délimité par des sauts de ligne, avec un `severity` compatible Cloud Logging et des champs liés comme `path`, `reason` et `key_preview` tronqué pour les refus d'accès ; la journalisation texte locale reste le comportement par défaut.
+- **Cloud Logging structured output** — `SUPERVAIZER_LOG_FORMAT=json` now switches controller stderr logs to newline-delimited JSON with Cloud Logging-compatible `severity` plus bound fields such as access-denial `path`, `reason`, and truncated `key_preview`; local text logging remains the default.
 
 ### Tests
 
-- `tests/test_common.py` — sortie de journal JSON structurée pour les enregistrements de refus d'accès à l'API
+- `tests/test_common.py` — structured JSON log output for API access-denial records
 - `just test`
 
-| Statut     | Nombre |
-| ---------- | ------ |
-| ✅ Réussis | 658    |
-| 🤔 Ignorés | 0      |
-| 🔴 Échoués | 0      |
-| ⏱️ en      | 92s    |
+| Status     | Count |
+| ---------- | ----- |
+| ✅ Passed  | 658   |
+| 🤔 Skipped | 0     |
+| 🔴 Failed  | 0     |
+| ⏱️ in      | 92s   |
 
 ## [1.1.0] - 2026-05-19
 
-### Ajouté {#added-8}
+### Added
 
-- **Autorisation d'agent par espace de travail** — Jetons d'autorisation d'espace de travail Ed25519 signés par Studio dans `X-Supervaize-Workspace-Authorization` ; le SDK vérifie les jetons adossés à JWKS et expose `V2VerifiedWorkspaceContext` aux gestionnaires. Les slugs d'espace de travail et de locataire restent de simples indications de routage.
-- **Protocole de liaison d'espace de travail** — Les agents peuvent déclarer des métadonnées `workspace_binding` facultatives avec les `workspace_binding.options` et `workspace_binding.create` d'amorçage, ainsi que la surface `workspace_binding.create`, afin que Studio puisse lier un enregistrement côté agent avant qu'une autorisation d'agent d'espace de travail n'existe.
-- **Documentation de l'autorisation d'espace de travail** — `docs/2026_05_WORKSPACE_AGENT_GRANTS.md`, ainsi que les règles d'autorisation d'espace de travail et d'amorçage de la liaison dans `docs/2026_05_PROTOCOLS.md` et `docs/2026_05_SUPERVAIZER_v2.md`.
+- **Workspace agent authorization** — Studio-signed Ed25519 workspace authorization tokens on `X-Supervaize-Workspace-Authorization`; the SDK verifies JWKS-backed tokens and exposes `V2VerifiedWorkspaceContext` for handlers. Workspace and tenant slugs remain routing hints only.
+- **Workspace binding rotocol** — Agents can declare optional `workspace_binding` metadata with bootstrap `workspace_binding.options`, `workspace_binding.create`, and the `workspace_binding.create` surface so Studio can bind an agent-side record before a Workspace Agent Grant exists.
+- **Workspace authorization docs** — `docs/2026_05_WORKSPACE_AGENT_GRANTS.md` plus workspace authorization and binding bootstrap rules in `docs/2026_05_PROTOCOLS.md` and `docs/2026_05_SUPERVAIZER_v2.md`.
 
-### Modifié {#changed-8}
+### Changed
 
-- **A2A Studio en échec fermé** — Les actions et surfaces JSON-RPC v2 de portée espace de travail rejettent les requêtes sans jeton d'autorisation d'espace de travail valide lorsque l'autorisation d'espace de travail est activée.
-- **Ressources de données de portée espace de travail** — Les routes de ressources de données exigent un contexte d'espace de travail vérifié, issu du jeton d'autorisation, au lieu de se fier aux seuls slugs fournis par l'appelant.
-- **Transmission de l'audience du serveur Studio** — Les prises de contact `server.register` peuvent désormais fournir l'audience du serveur conservée par Studio pour les jetons d'autorisation d'espace de travail, et Supervaizer adopte cette audience avant de servir les appels v2 protégés, de sorte que les autorisations d'espace de travail survivent aux redémarrages du processus de l'agent.
-- **Enregistrement de la version du contrôleur** — `server.register` envoie désormais directement la version du paquet du contrôleur Supervaizer sous `controller_version`, de sorte que Studio ne dépend plus de l'extraction depuis OpenAPI pour actualiser la version sur la page de détail du serveur.
+- **Fail-closed Studio A2A** — Workspace-scoped v2 JSON-RPC actions and surfaces reject requests without a valid workspace authorization token when workspace authorization is enabled.
+- **Workspace-scoped data resources** — Data resource routes require verified workspace context from the authorization token instead of trusting caller-supplied slugs alone.
+- **Studio server audience handoff** — `server.register` handshakes can now supply the Studio-persisted server audience for workspace authorization tokens, and Supervaizer adopts that audience before serving protected v2 calls so workspace grants survive agent process restarts.
+- **Controller version registration** — `server.register` now sends the Supervaizer controller package version directly as `controller_version`, so Studio no longer depends on OpenAPI scraping to refresh the server detail page version.
 
-### Corrigé {#fixed-6}
+### Fixed
 
-- **Validation de l'autorisation d'espace de travail** — Les jetons et paramètres d'autorisation d'espace de travail mal formés ou incomplets échouent désormais avec des erreurs `workspace_authorization_*` explicites au lieu d'échecs de gestionnaire ambigus.
+- **Workspace authorization validation** — Malformed or incomplete workspace authorization tokens and settings now fail with explicit `workspace_authorization_*` errors instead of ambiguous handler failures.
 
 ### Tests
 
-- `tests/test_a2a.py` — chemins d'acceptation et de rejet de l'autorisation d'espace de travail, vérification JWKS, exceptions d'amorçage de la liaison, et application de l'autorisation aux actions et surfaces protégées.
-- `tests/test_agent.py` — l'enregistrement v2 transporte la liaison d'espace de travail et les paramètres d'autorisation.
-- `tests/test_contracts.py` — modèles de contrat de liaison d'espace de travail et d'autorisation.
-- `tests/test_routes.py` — les routes de ressources de données exigent un contexte d'espace de travail vérifié.
-- `tests/test_server.py` — transmission de l'audience lors de la prise de contact d'enregistrement, validation du démarrage de l'autorisation d'espace de travail et enregistrement de `controller_version`.
+- `tests/test_a2a.py` — workspace authorization accept/reject paths, JWKS verification, binding bootstrap exceptions, and protected action/surface enforcement.
+- `tests/test_agent.py` — v2 registration carries workspace binding and authorization settings.
+- `tests/test_contracts.py` — workspace binding and authorization contract models.
+- `tests/test_routes.py` — data resource routes require verified workspace context.
+- `tests/test_server.py` — registration handshake audience handoff, workspace authorization startup validation, and `controller_version` registration.
 
 `just test`
 
-| Statut     | Nombre |
-| ---------- | ------ |
-| ✅ Réussis | 657    |
-| 🤔 Ignorés | 0      |
-| 🔴 Échoués | 0      |
-| ⏱️ en      | 76s    |
+| Status     | Count |
+| ---------- | ----- |
+| ✅ Passed  | 657   |
+| 🤔 Skipped | 0     |
+| 🔴 Failed  | 0     |
+| ⏱️ in      | 76s   |
 
 ## [1.0.1] - 2026-05-17
 
 ### Supervaizer v2 2️⃣
 
-- **Métadonnées de case Supervaizer v2** — `V2CaseSnapshot` porte désormais des `metadata` publiques facultatives, afin que les agents puissent exposer un contexte métier au niveau du case, comme des liens d'entretien avec un contact, sans ajouter de champs propres à un agent au protocole.
-- **Validation de la prise de contact d'enregistrement Studio** — Après `server.register`, le démarrage valide `supervaizer_handshake.controller_api_key_match` et échoue lorsque Studio a conservé une clé d'API de contrôleur différente de celle que ce processus utilise (`SUPERVAIZER_API_KEY` configurée ou clé générée automatiquement).
-- **Stabilité de la clé d'API du contrôleur au rechargement** — Les clés de contrôleur générées automatiquement sont écrites dans `SUPERVAIZER_API_KEY` avant l'enregistrement, afin que le rechargement d'Uvicorn conserve la même clé ; le démarrage journalise une courte empreinte SHA-256 au lieu d'afficher le secret en entier.
+- **Supervaizer v2 case metadata** — `V2CaseSnapshot` now carries optional public `metadata` so agents can expose case-level business context such as contact interview links without adding agent-specific fields to the protocol.
+- **Studio registration handshake validation** — After `server.register`, startup validates `supervaizer_handshake.controller_api_key_match` and fails when Studio persisted a different controller API key than the one this process is using (configured `SUPERVAIZER_API_KEY` or auto-generated key).
+- **Controller API key reload stability** — Auto-generated controller keys are written to `SUPERVAIZER_API_KEY` before registration so Uvicorn reload keeps the same key; startup logs a short SHA-256 fingerprint instead of printing the full secret.
 
 ### Tests
 
-- `tests/test_contracts.py` — `V2CaseSnapshot` accepte des `metadata` publiques.
-- `tests/test_server.py` — chemins d'acceptation et de rejet de la prise de contact d'enregistrement et export de la clé d'API générée pour le rechargement.
+- `tests/test_contracts.py` — `V2CaseSnapshot` accepts public `metadata`.
+- `tests/test_server.py` — registration handshake accept/reject paths and generated API key export for reload.
 
 `just test`
 
-| Statut     | Nombre |
-| ---------- | ------ |
-| ✅ Réussis | 645    |
-| 🤔 Ignorés | 0      |
-| 🔴 Échoués | 0      |
-| ⏱️ en      | 77s    |
+| Status     | Count |
+| ---------- | ----- |
+| ✅ Passed  | 645   |
+| 🤔 Skipped | 0     |
+| 🔴 Failed  | 0     |
+| ⏱️ in      | 77s   |
 
 ## [1.0.0] - 2026-05-17
 
 ### Supervaizer v2 2️⃣
 
-- **Documentation Supervaizer v2** — Ajout de `docs/2026_05_SUPERVAIZER_v2.md` et mise à jour du README et de la documentation des protocoles pour expliquer la superposition A2A/A2UI de la v2, le modèle d'enregistrement, les ressources, les jeux de données, les surfaces, les actions, la validation humaine, les artefacts et la sémantique de convergence de `job.sync`.
-- **README Supervaizer v2** — Le README du dépôt est retravaillé en guide d'accueil centré sur la v2, avec des liens vers la documentation des protocoles et l'exemple Hello World, et sans l'ancien parcours de démarrage rapide v1 par scaffold et champs de job.
-- **Primitives du contrat Supervaizer v2** — Ajout de modèles typés du SDK pour le contrat d'enregistrement et d'action v2, notamment les versions A2UI/A2A épinglées, les ressources, les jeux de données, les couloirs de case, les déclarations d'artefacts, les instantanés de job, les métadonnées de synchronisation et les métadonnées de sûreté du rejeu.
-- **Exécution des actions JSON-RPC A2A** — Ajout du répartiteur `supervaizer/action.invoke` sur `/a2a`, des charges utiles d'extension de la fiche d'agent v2 et des utilitaires publics du SDK pour enregistrer des actions v2 typées via `Server.register_v2_action()` et `@server.v2_action(...)`.
-- **Flux d'événements SSE A2A** — Ajout de `/a2a/events` et d'un bus d'événements v2 en processus, afin que les effets d'action renvoyés par `supervaizer/action.invoke` puissent aussi être observés via les Server-Sent Events.
-- **Transparence du transport Supervaizer v2** — `V2A2ATransport.push_notifications` vaut désormais `false` par défaut ; le MVP n'annonce que la prise en charge de JSON-RPC et de SSE tant que les notifications push A2A ne sont pas implémentées.
-- **Exécution des surfaces JSON-RPC A2A** — Ajout de `supervaizer/surface.load`, des modèles typés `V2SurfaceRequest`/`V2SurfaceResult` et d'utilitaires publics du SDK pour enregistrer des gestionnaires de surface A2UI via `Server.register_v2_surface()` et `@server.v2_surface(...)`.
-- **Garde d'identité d'agent Supervaizer v2** — `Agent` rejette désormais les charges utiles d'enregistrement v2 dont le `agent.slug` déclaré diffère du slug du SDK à l'exécution, ce qui empêche les gestionnaires d'actions A2A de s'enregistrer sous un slug alors que Studio en invoque un autre.
-- **État de synchronisation de job Supervaizer v2** — `V2JobSyncResult` porte désormais un instantané `job_state` facultatif, afin que les agents puissent renvoyer un état convergent de Job/Case/étape/Artefact via `job.sync`.
-- **Métadonnées de cible de source de job Supervaizer v2** — `V2JobSource` comprend désormais un `target_type` facultatif, afin que les sources externes puissent déclarer l'objet métier que Studio doit utiliser pour la déduplication et le rattrapage.
-- **Champs de formulaire de ressource Supervaizer v2** — `V2ResourceDefinition` porte désormais des métadonnées `fields` typées, afin que Studio puisse afficher des formulaires simples de création/modification de ressources détenues par l'agent sans logique de champs dynamiques par rappel.
-- **Documents ResourceImport Supervaizer v2** — Ajout d'un contrat typé de document A2UI `ResourceImport`, afin que les agents puissent déclarer des formats d'import, des champs contextuels, des colonnes de ligne et des actions de soumission sans ajouter de champs de protocole propres à un agent.
-- **Sources d'options de ressource Supervaizer v2** — Les champs de ressource peuvent désormais déclarer des métadonnées `options_source` typées adossées à une ressource, afin que Studio puisse afficher des sélecteurs de relation sans choix dynamiques par rappel.
-- **Ressources de portée espace de travail Supervaizer v2** — Les déclarations de ressources annoncent désormais les métadonnées `scope` et `requires_context`, et les informations d'enregistrement DataResource historiques portent la même exigence de contexte d'espace de travail pour le contrôle d'accès côté Studio.
-- **Métadonnées d'affichage des jeux de données Supervaizer v2** — `V2DatasetDefinition` porte désormais des colonnes d'affichage typées, afin que Studio puisse afficher des surfaces de jeu de données génériques à partir du contrat d'enregistrement.
-- **Widgets de tableau de bord Supervaizer v2** — Ajout de contrats génériques d'enregistrement de tableaux de bord et de widgets, notamment des références de données de jeu de données, d'action ou en ligne et des spécifications de widgets Vega-Lite sous `visualization: { type: "vega-lite", spec: ... }`, sans routes REST AnalyticsResource.
-- **Documentation de la revue de validation humaine montée Supervaizer v2** — Documentation de `DocumentReview` comme charge utile de document A2UI générique pour les surfaces d'étape d'attente montées, sans ajouter de champs de protocole propres à un agent.
-- **Constructeur d'enregistrement Supervaizer v2** — Ajout de `build_v2_agent_registration()` pour déduire des charges utiles d'enregistrement v2 validées à partir des primitives publiques du SDK, y compris les surfaces et actions de ressource/jeu de données générées.
-- **Ergonomie du SDK public Supervaizer v2** — Export des autres modèles utilitaires d'enregistrement v2 depuis `supervaizer` et neutralisation des exemples propres à un agent dans la documentation publique v2 et les descriptions de contrat.
-- **Choix dynamiques hérités supprimés** — Suppression des métadonnées de champ v1 `dynamic_choices`, de `dynamic_choices_callback`, de la route `/start/dynamic_choices` et des exports de contrat associés ; les options dynamiques relèvent désormais des métadonnées `options_source` des ressources v2 ou d'actions A2A typées.
-- **Interrogation de job héritée supprimée** — Suppression de `job_poll` du contrat public des méthodes v1 et de la route/du bouton d'interrogation du workbench local ; la convergence de statut v2 est représentée par l'action typée `job.sync`.
-- **Champs de formulaire d'attente Supervaizer v2** — L'état d'attente d'une étape peut désormais déclarer des champs de formulaire typés, afin que Studio puisse soumettre des actions de validation humaine via `step.awaiting.submit`.
-- **Contrat Hello World v2 local** — L'agent Hello World local intégré déclare désormais un enregistrement Supervaizer v2 minimal via le constructeur du SDK et enregistre `job.start`, `job.sync`, `case.step.awaiting` et un gestionnaire de ressource généré, pour les tests de fumée locaux de Studio et du SDK.
-- **Corrections de justesse du contrôleur** — `Jobs.get_job(..., agent_name=...)` est limité à l'agent demandé, `EventType.AGENT_SEND_ANOMALY` reçoit une valeur distincte, et les routes de méthodes personnalisées analysent désormais correctement les corps de requête JSON ordinaires.
-- **Durcissement de l'exécution Supervaizer v2** — Ajout de champs communs typés aux effets d'action v2 (compteurs d'import de ressources, lignes, erreurs, lacunes, synthèses et instantanés de case) ; validation de `job_state` sur les résultats d'action ; authentification du contrôleur JSON-RPC A2A et du flux d'événements SSE tout en gardant publiques la découverte et la santé A2A ; assainissement des erreurs des gestionnaires A2A ; et restriction de l'exécution des méthodes héritées aux chemins de méthode déclarés et non bloqués.
-- **Contrats de rejeu et de contexte Supervaizer v2** — Les résultats d'action valident et sérialisent désormais les métadonnées de sûreté du rejeu, et la génération des en-têtes de contexte DataResource inclut le slug d'agent annoncé par le modèle de contrat.
+- **Supervaizer v2 documentation** — Added `docs/2026_05_SUPERVAIZER_v2.md` and updated the README/protocol docs to explain the v2 A2A/A2UI layering, registration model, resources, datasets, surfaces, actions, HITL, artifacts, and `job.sync` convergence semantics.
+- **Supervaizer v2 README** — Reworked the repository README as a v2-first onboarding guide, linking to the protocol docs and Hello World example while removing the old v1 scaffold/job-field quick start path.
+- **Supervaizer v2 contract primitives** — Added typed SDK models for the v2 registration and action contract, including pinned A2UI/A2A versions, resources, datasets, case lanes, artifact declarations, job snapshots, sync metadata, and replay-safety metadata.
+- **A2A JSON-RPC action runtime** — Added the `/a2a` `supervaizer/action.invoke` dispatcher, v2 Agent Card extension payloads, and public SDK helpers for registering typed v2 actions through `Server.register_v2_action()` and `@server.v2_action(...)`.
+- **A2A SSE event stream** — Added `/a2a/events` and an in-process v2 event bus so action effects returned through `supervaizer/action.invoke` can also be observed over Server-Sent Events.
+- **Supervaizer v2 transport honesty** — `V2A2ATransport.push_notifications` now defaults to `false`; the MVP advertises JSON-RPC and SSE support only until A2A push notifications are implemented.
+- **A2A JSON-RPC surface runtime** — Added `supervaizer/surface.load`, typed `V2SurfaceRequest`/`V2SurfaceResult` models, and public SDK helpers for registering A2UI surface handlers through `Server.register_v2_surface()` and `@server.v2_surface(...)`.
+- **Supervaizer v2 agent identity guard** — `Agent` now rejects v2 registration payloads whose declared `agent.slug` differs from the runtime SDK slug, preventing A2A action handlers from registering under one slug while Studio invokes another.
+- **Supervaizer v2 job sync state** — `V2JobSyncResult` now carries an optional `job_state` snapshot so agents can return convergent Job/Case/Step/Artifact state through `job.sync`.
+- **Supervaizer v2 job source target metadata** — `V2JobSource` now includes an optional `target_type` so external sources can declare the business object Studio should use for dedupe and catch-up.
+- **Supervaizer v2 resource form fields** — `V2ResourceDefinition` now carries typed `fields` metadata so Studio can render simple agent-owned resource create/edit forms without callback-style dynamic field logic.
+- **Supervaizer v2 ResourceImport documents** — Added a typed A2UI `ResourceImport` document contract so agents can declare import formats, contextual fields, row columns, and submit actions without adding agent-specific protocol fields.
+- **Supervaizer v2 resource option sources** — Resource fields can now declare typed resource-backed `options_source` metadata so Studio can render relationship selectors without callback-style dynamic choices.
+- **Supervaizer v2 workspace-scoped resources** — Resource declarations now advertise `scope` and `requires_context` metadata, and legacy DataResource registration info carries the same workspace context requirement for Studio-side access control.
+- **Supervaizer v2 dataset display metadata** — `V2DatasetDefinition` now carries typed display columns so Studio can render generic dataset surfaces from the registration contract.
+- **Supervaizer v2 dashboard widgets** — Added generic dashboard and widget registration contracts, including dataset/action/inline data refs and Vega-Lite widget specs under `visualization: { type: "vega-lite", spec: ... }` without AnalyticsResource REST routes.
+- **Supervaizer v2 mounted HITL review docs** — Documented `DocumentReview` as a generic A2UI document payload for mounted awaiting-step surfaces without adding agent-specific protocol fields.
+- **Supervaizer v2 registration builder** — Added `build_v2_agent_registration()` to derive validated v2 registration payloads from public SDK primitives, including generated resource/dataset surfaces and actions.
+- **Supervaizer v2 public SDK ergonomics** — Exported the remaining v2 registration helper models from `supervaizer` and neutralized agent-specific examples in v2 public documentation and contract descriptions.
+- **Legacy dynamic choices removed** — Removed the v1 `dynamic_choices` field metadata, `dynamic_choices_callback`, `/start/dynamic_choices` route, and related contract exports; dynamic options now belong to v2 resource `options_source` metadata or typed A2A actions.
+- **Legacy job poll removed** — Removed `job_poll` from the public v1 method contract and the local workbench poll route/button; v2 status convergence is represented by the typed `job.sync` action.
+- **Supervaizer v2 awaiting form fields** — Step awaiting state can now declare typed form fields so Studio can submit HITL actions through `step.awaiting.submit`.
+- **Local Hello World v2 contract** — The built-in local Hello World agent now declares a minimal Supervaizer v2 registration through the SDK builder and registers `job.start`, `job.sync`, `case.step.awaiting`, and a generated resource handler for local Studio and SDK smoke tests.
+- **Controller correctness fixes** — Scoped `Jobs.get_job(..., agent_name=...)` to the requested agent, gave `EventType.AGENT_SEND_ANOMALY` a distinct value, and fixed custom method routes to parse normal JSON request bodies.
+- **Supervaizer v2 runtime hardening** — Added typed common fields to v2 action effects, including resource import counts, rows, errors, gaps, summaries, and case snapshots; validated `job_state` on action results; authenticated the A2A JSON-RPC controller and SSE event stream while keeping A2A discovery/health public; sanitized A2A handler errors; and constrained legacy method execution to declared non-blocked method paths.
+- **Supervaizer v2 replay and context contracts** — Action results now validate and serialize replay-safety metadata, and DataResource context header generation includes the agent slug advertised by the contract model.
 
 ### Tests
 
@@ -413,56 +588,56 @@ Toutes les modifications notables de ce projet sont consignées dans ce fichier.
 
 `just test`
 
-| Statut     | Nombre |
-| ---------- | ------ |
-| ✅ Réussis | 601    |
-| 🤔 Ignorés | 0      |
-| 🔴 Échoués | 0      |
-| ⏱️ en      | 69s    |
+| Status     | Count |
+| ---------- | ----- |
+| ✅ Passed  | 601   |
+| 🤔 Skipped | 0     |
+| 🔴 Failed  | 0     |
+| ⏱️ in      | 69s   |
 
 ## [0.20.1] - 2026-05-13
 
-### Sécurité {#security}
+### Security
 
-- **`uv.lock`** — Versions transitives actualisées pour traiter les avis Dependabot / GHSA ouverts sur le graphe de la branche par défaut : **urllib3** (redirections et chaînes de décompression), **requests** (réutilisation temporaire de `extract_zipped_paths`), **protobuf** (profondeur de récursion JSON), **pyasn1** (déni de service du décodeur / récursion), **pygments** (ReDoS dans l'analyseur lexical GUID) et **uv** (traitement des ZIP / tar / RECORD ; dépendance de développement via hatch).
+- **`uv.lock`** — Refreshed transitive versions to address open Dependabot / GHSA advisories on the default branch graph: **urllib3** (redirect and decompression-chain issues), **requests** (`extract_zipped_paths` temp reuse), **protobuf** (JSON recursion depth), **pyasn1** (decoder / recursion DoS), **pygments** (ReDoS in GUID lexer), and **uv** (ZIP / tar / RECORD handling; dev dependency via hatch).
 
 ## [0.20.0] - 2026-05-13
 
-### Sécurité {#security-1}
+### Security
 
-- **Analyse des secrets + protection des poussées** — activées sur le dépôt ; les identifiants poussés par erreur sont désormais bloqués à la source.
-- **Alertes Dependabot + mises à jour de sécurité automatiques** — activées ; les mises à jour de dépendances corrigeant des CVE connues sont désormais proposées automatiquement.
-- **Signalement privé des vulnérabilités** — activé ; les chercheurs peuvent signaler des problèmes en privé via les GitHub Security Advisories plutôt que par des tickets publics.
-- **Ruleset de branche sur `main`** — remplace la protection de branche classique ; exige que tous les contrôles CI (`pre-commit`, `build 3.10–3.13`) réussissent avant la fusion, y compris pour les administrateurs. La protection classique n'exigeait aucun contrôle et ne s'appliquait pas aux administrateurs.
-- **Ruleset d'étiquettes** — les étiquettes de publication `v*` sont désormais immuables ; elles ne peuvent ni être déplacées ni être supprimées.
-- **Protection de l'environnement `pypi`** — approbation obligatoire d'un relecteur ajoutée ; une poussée sur `main` ne publie plus sur PyPI sans validation humaine.
-- **GitHub Actions épinglées par SHA** — toutes les actions tierces sont épinglées sur des SHA de commit (`trufflehog`, `setup-uv`, `gh-action-pypi-publish`, `action-gh-release`). Auparavant, `trufflesecurity/trufflehog@main` était une référence de branche flottante — un risque critique pour la chaîne d'approvisionnement.
-- **`uv sync --frozen`** — imposé dans la CI ; le fichier de verrouillage ne peut plus changer silencieusement pendant une construction.
-- **OSV-Scanner** (`google/osv-scanner-action`) — ajouté comme analyse quotidienne planifiée et sur chaque PR visant `main` ou `develop`, par rapport à l'index des paquets malveillants d'OSV.dev.
-- **Configuration de Dependabot** (`.github/dependabot.yml`) — mises à jour hebdomadaires pour les écosystèmes `pip` et `github-actions` avec une fenêtre de délai de 5 jours pour atténuer les attaques de vers sur la chaîne d'approvisionnement ; toutes les PR sont dirigées vers `develop`.
-- **`SECURITY.md`** — ajouté ; documente le processus de divulgation responsable (avis privés GitHub) et la posture du dépôt en matière de chaîne d'approvisionnement.
-- **Règles de sécurité d'`AGENTS.md`** — règles obligatoires ajoutées pour les agents de code : aucune poussée directe sur `main`, aucune modification manuelle du fichier de verrouillage, aucune modification de workflow sans approbation, aucun `hatch publish` en local.
+- **Secret scanning + push protection** — enabled on the repository; credentials pushed by mistake are now blocked at the source.
+- **Dependabot alerts + automated security updates** — enabled; known-CVE dependency updates are now proposed automatically.
+- **Private vulnerability reporting** — enabled; researchers can report issues privately via GitHub Security Advisories instead of public issues.
+- **Branch ruleset on `main`** — replaces classic branch protection; requires all CI checks (`pre-commit`, `build 3.10–3.13`) to pass before merge, enforced on admins. Classic protection had no required checks and did not enforce on admins.
+- **Tag ruleset** — `v*` release tags are now immutable; they cannot be moved or deleted.
+- **`pypi` environment protection** — required reviewer approval added; a push to `main` no longer publishes to PyPI without a human gate.
+- **SHA-pinned GitHub Actions** — all third-party actions pinned to commit SHAs (`trufflehog`, `setup-uv`, `gh-action-pypi-publish`, `action-gh-release`). Previously `trufflesecurity/trufflehog@main` was a floating branch reference — a critical supply-chain risk.
+- **`uv sync --frozen`** — enforced in CI; the lockfile can no longer silently change during a build.
+- **OSV-Scanner** (`google/osv-scanner-action`) — added as a daily scheduled scan and on every PR targeting `main` or `develop`, against the OSV.dev malicious package index.
+- **Dependabot configuration** (`.github/dependabot.yml`) — weekly updates for `pip` and `github-actions` ecosystems with a 5-day cooldown window to mitigate supply-chain worm attacks; all PRs routed to `develop`.
+- **`SECURITY.md`** — added; documents the responsible disclosure process (GitHub private advisories) and the repository's supply-chain posture.
+- **`AGENTS.md` security rules** — mandatory rules added for coding agents: no direct pushes to `main`, no manual lockfile edits, no workflow modifications without approval, no local `hatch publish`.
 
 ### Tests
 
 `just test`
 
-| Statut     | Nombre |
-| ---------- | ------ |
-| ✅ Réussis | 570    |
-| 🤔 Ignorés | 0      |
-| 🔴 Échoués | 0      |
-| ⏱️ en      | 69s    |
+| Status     | Count |
+| ---------- | ----- |
+| ✅ Passed  | 570   |
+| 🤔 Skipped | 0     |
+| 🔴 Failed  | 0     |
+| ⏱️ in      | 69s   |
 
 ## [0.19.0] - 2026-05-11
 
-### Ajouté {#added-9}
+### Added
 
-- **Métadonnées de délai d'expiration des méthodes d'agent** — `AgentMethod` et le contrat d'enregistrement exposent désormais les métadonnées `is_async` et `timeout` pour Studio. `timeout` vaut 600 secondes par défaut et peut être `null` pour les jobs de contrôleur qui doivent s'exécuter jusqu'à ce que Studio les arrête manuellement.
+- **Agent method timeout metadata** — `AgentMethod` and the registration contract now expose `is_async` and `timeout` metadata for Studio. `timeout` defaults to 600 seconds and can be `null` for controller jobs that should run until Studio stops them manually.
 
-### Modifié {#changed-9}
+### Changed
 
-- **`pyproject.toml` (depuis la v0.18.0)** — Bornes inférieures d'exécution : FastAPI, orjson, packaging, Pydantic, python-slugify, Rich, sse-starlette, TinyDB, Typer, Uvicorn. **Extra `deploy` :** boto3 et bibliothèques Google Cloud (Artifact Registry, Cloud Run, Secret Manager). **Extra `dev` :** ajout de `boto3`, `docker` et `black` pour que `uv sync --extra dev` corresponde aux tests lourds de déploiement/docker et à Black dans la CI ; ajout de `yamllint` ; mise à jour de mypy, pre-commit, pytest, respx, ruff. **`[tool.black]` :** configuration Black explicite (longueur de ligne 88, cibles Python 3.12–3.13, exclusions pour les caches/venv/dist).
+- **`pyproject.toml` (since v0.18.0)** — Runtime lower bounds: FastAPI, orjson, packaging, Pydantic, python-slugify, Rich, sse-starlette, TinyDB, Typer, Uvicorn. **`deploy` extra:** boto3 and Google Cloud libraries (Artifact Registry, Cloud Run, Secret Manager). **`dev` extra:** add `boto3`, `docker`, and `black` so `uv sync --extra dev` matches deploy/docker-heavy tests and Black in CI; add `yamllint`; bump mypy, pre-commit, pytest, respx, ruff. **`[tool.black]`:** explicit Black config (line length 88, Python 3.12–3.13 targets, excludes for caches/venv/dist).
 
 ### Tests
 
@@ -470,102 +645,102 @@ Toutes les modifications notables de ce projet sont consignées dans ce fichier.
 
 `just test`
 
-| Statut     | Nombre |
-| ---------- | ------ |
-| ✅ Réussis | 570    |
-| 🤔 Ignorés | 0      |
-| 🔴 Échoués | 0      |
-| ⏱️ en      | 69s    |
+| Status     | Count |
+| ---------- | ----- |
+| ✅ Passed  | 570   |
+| 🤔 Skipped | 0     |
+| 🔴 Failed  | 0     |
+| ⏱️ in      | 69s   |
 
 ## [0.18.0] - 2026-05-04
 
 ## [0.17.3] - 2026-05-04
 
-### Ajouté {#added-10}
+### Added
 
-- **`POST /api/supervaizer/registration/refresh`** — Ajoute un point de terminaison de contrôleur authentifié qui permet à Studio de demander un nouvel enregistrement asynchrone. La route exige un accès par clé d'API à portée d'écriture, réutilise le flux d'enregistrement existant du compte superviseur et est annoncée dans le contrat du contrôleur sous le nom `Controller.POST_CONTROLLER_REGISTRATION_REFRESH`.
+- **`POST /api/supervaizer/registration/refresh`** — Adds an authenticated controller endpoint that lets Studio request asynchronous re-registration. The route requires write-scope API-key access, reuses the existing supervisor account registration flow, and is advertised through the controller contract as `Controller.POST_CONTROLLER_REGISTRATION_REFRESH`.
 
 ### Tests
 
 `just test`
 
-| Statut     | Nombre |
-| ---------- | ------ |
-| ✅ Réussis | 564    |
-| 🤔 Ignorés | 0      |
-| 🔴 Échoués | 0      |
-| ⏱️ en      | 69s    |
+| Status     | Count |
+| ---------- | ----- |
+| ✅ Passed  | 564   |
+| 🤔 Skipped | 0     |
+| 🔴 Failed  | 0     |
+| ⏱️ in      | 69s   |
 
 ## [0.17.2] - 2026-05-03
 
-### Ajouté {#added-11}
+### Added
 
-- **`POST /api/supervaizer/agents/{agent_slug}/status`** — Le contrat du contrôleur ajoute `Controller.POST_AGENT_STATUS` ; le gestionnaire HTTP renvoie le résultat de `job_status` de l'agent sous forme de `JobResponse` (identifiant de job, statut, message, charge utile). OpenAPI liste explicitement les réponses 200 (`JobResponse`) et d'erreur (`ErrorResponse` pour 400/404/500). Renvoie **404** lorsque `job_status` ne produit aucun résultat.
+- **`POST /api/supervaizer/agents/{agent_slug}/status`** — Controller contract adds `Controller.POST_AGENT_STATUS`; HTTP handler returns the agent's `job_status` result as a `JobResponse` (job id, status, message, payload). OpenAPI lists explicit 200 (`JobResponse`) and error responses (`ErrorResponse` for 400/404/500). Returns **404** when `job_status` yields no result.
 
-### Modifié {#changed-10}
+### Changed
 
-- **`routes.py` — hooks d'agent synchrones hors de la boucle d'événements** — `job_stop`, `job_status` et le `dynamic_choices_callback` du flux de démarrage s'exécutent dans `asyncio.to_thread`, afin que le code d'agent synchrone bloquant ne fige pas le serveur asynchrone.
-- **`routes.py` / OpenAPI** — La charge utile de succès de `POST /status` de l'agent est un `JobResponse` avec un HTTP 200 explicite (à la place de la fusion de forme `AgentResponse` précédente).
-- **`case.py` — journalisation** — Les journaux courants des méthodes de case passent d'INFO à DEBUG pour réduire le bruit en fonctionnement normal.
-- **`agent.py` — docstrings** — `Agent._execute`, `job_stop` et `job_status` documentent le comportement des hooks synchrones et le fait que le contrôleur les invoque depuis un thread de travail.
-- **`AGENTS.md` / hygiène du dépôt** — Suppression du fichier généré `AGENTS.compiled.md` ; le guide d'agent de Supervaizer dans le dépôt est regroupé dans `AGENTS.md`.
-- **`publish-pypi.yml` — automatisation de la publication après PyPI** — Après la publication sur PyPI, la CI exécute désormais le même flux de publication GitHub que `just gh-release` (`tools/gh-release-latest-tag.sh`) pour créer ou mettre à jour la dernière publication et la marquer comme telle à partir de l'étiquette la plus récente de `origin/main`.
-- **`publish-pypi.yml` — réconciliation des branches dans la CI** — Ajout d'une étape automatique de fusion retour `main -> develop` après la publication, afin que l'historique des branches de longue durée reste synchronisé sans suivi manuel.
+- **`routes.py` — synchronous agent hooks off the event loop** — `job_stop`, `job_status`, and the start flow's `dynamic_choices_callback` run inside `asyncio.to_thread` so blocking synchronous agent code does not stall the async server.
+- **`routes.py` / OpenAPI** — Agent `POST /status` success payload is a `JobResponse` with explicit HTTP 200 (replacing the previous `AgentResponse`-shaped merge).
+- **`case.py` — logging** — Routine case-method logs demoted from INFO to DEBUG to reduce noise under normal operation.
+- **`agent.py` — docstrings** — `Agent._execute`, `job_stop`, and `job_status` document synchronous hook behavior and that the controller invokes them from a worker thread.
+- **`AGENTS.md` / repo hygiene** — Dropped generated `AGENTS.compiled.md`; Supervaizer's in-repo agent guide is consolidated in `AGENTS.md`.
+- **`publish-pypi.yml` — post-publish release automation** — After PyPI publish, CI now runs the same GitHub release flow as `just gh-release` (`tools/gh-release-latest-tag.sh`) to create/update and mark the latest release from the newest `origin/main` tag.
+- **`publish-pypi.yml` — branch reconciliation in CI** — Added an automatic `main -> develop` merge-back step after publish/release so long-lived branch history stays synchronized without manual follow-up.
 
-### Corrigé {#fixed-7}
+### Fixed
 
-- **Avertissements de dépréciation de Node 20 dans GitHub Actions** — Passage des actions de workflow à de nouvelles versions majeures dans les pipelines CI, de publication et de livraison : `actions/checkout@v5`, `actions/setup-python@v6` et `astral-sh/setup-uv@v7`, pour éviter les avertissements de dépréciation de l'environnement Node 20 et s'aligner sur la transition vers Node 24.
+- **GitHub Actions Node 20 deprecation warnings** — Upgraded workflow action majors across CI/release/publish pipelines: `actions/checkout@v5`, `actions/setup-python@v6`, and `astral-sh/setup-uv@v7` to avoid Node 20 runtime deprecation warnings and align with Node 24 transition.
 
 ### Tests
 
 `just test`
 
-| Statut     | Nombre |
-| ---------- | ------ |
-| ✅ Réussis | 560    |
-| 🤔 Ignorés | 0      |
-| 🔴 Échoués | 0      |
-| ⏱️ en      | 69s    |
+| Status     | Count |
+| ---------- | ----- |
+| ✅ Passed  | 560   |
+| 🤔 Skipped | 0     |
+| 🔴 Failed  | 0     |
+| ⏱️ in      | 69s   |
 
 ## [0.17.1] - 2026-04-26
 
-### Corrigé {#fixed-8}
+### Fixed
 
-- **`server.py` — migration du lifespan de démarrage** — Remplacement de `@app.on_event("startup")`, devenu obsolète, par un lifespan `asynccontextmanager` transmis à `FastAPI(lifespan=...)`. Supprime le `DeprecationWarning` de FastAPI 0.100+.
-- **`account_service.py` — robustesse d'atexit** — `close_httpx_client_sync` protège désormais l'appel à `aclose()` par `getattr(_httpx_client, "aclose", None)`, afin d'éviter un `AttributeError` lorsque le client de niveau module est un `httpx.Client` synchrone dans des environnements installés plus anciens.
+- **`server.py` — startup lifespan migration** — Replaced deprecated `@app.on_event("startup")` with a proper `asynccontextmanager` lifespan passed to `FastAPI(lifespan=...)`. Eliminates `DeprecationWarning` from FastAPI 0.100+.
+- **`account_service.py` — atexit robustness** — `close_httpx_client_sync` now guards the `aclose()` call with `getattr(_httpx_client, "aclose", None)` to prevent `AttributeError` when the module-level client is a sync `httpx.Client` in older-installed environments.
 
 ### Tests
 
 `just test`
 
-| Statut     | Nombre |
-| ---------- | ------ |
-| ✅ Réussis | 559    |
-| 🤔 Ignorés | 0      |
-| 🔴 Échoués | 0      |
-| ⏱️ en      | 74s    |
+| Status     | Count |
+| ---------- | ----- |
+| ✅ Passed  | 559   |
+| 🤔 Skipped | 0     |
+| 🔴 Failed  | 0     |
+| ⏱️ in      | 74s   |
 
 ## [0.17.0] - 2026-04-26
 
-### Modifié {#changed-11}
+### Changed
 
-- **Client HTTP asynchrone pour les événements de contrôle** — `account_service.send_event`, les utilitaires d'événements de `Account` et les méthodes de signalement d'événements de case utilisent désormais `httpx.AsyncClient` et doivent être attendus (`await`) dans les agents asynchrones. Des adaptateurs `_sync` explicites subsistent pour la CLI, le démarrage et les méthodes de contrôleur synchrones. Voir [RFC-002](https://github.com/supervaize/supervaizer/blob/main/docs/rfc/2026_04_002-async-http-client.md) pour le détail.
+- **Async control-event HTTP client** — `account_service.send_event`, `Account` event helpers, and case event-reporting methods now use `httpx.AsyncClient` and must be awaited in async agents. Explicit `_sync` shims remain for CLI, startup, and synchronous controller methods. See [RFC-002](https://github.com/supervaize/supervaizer/blob/main/docs/rfc/2026_04_002-async-http-client.md) for details.
 
 ### Tests
 
 `just test`
 
-| Statut        | Nombre |
-| ------------- | ------ |
-| ✅ Réussis    | 559    |
-| 🤔 Ignorés    | 0      |
-| 🔴 Échoués    | 0      |
-| ⏱️ en         |        |
-| ⏱️ avec couv. | 102s   |
+| Status      | Count |
+| ----------- | ----- |
+| ✅ Passed   | 559   |
+| 🤔 Skipped  | 0     |
+| 🔴 Failed   | 0     |
+| ⏱️ in       |       |
+| ⏱️ with cov | 102s  |
 
-### Couverture {#coverage}
+### Coverage
 
-| Nom                                               | Instr. | Manq. | Couv. |
+| Name                                              | Stmts | Miss | Cover |
 | ------------------------------------------------- | ----- | ---- | ----- |
 | src/supervaizer/**init**.py                       | 23    | 3    | 87%   |
 | src/supervaizer/**version**.py                    | 3     | 0    | 100%  |
@@ -630,560 +805,557 @@ Toutes les modifications notables de ce projet sont consignées dans ce fichier.
 
 ## [0.16.0] - 2026-04-25
 
-### Ajouté {#added-12}
+### Added
 
-- **Métadonnées du contrat de contrôleur pour Studio** — `server.register` annonce désormais `controller_contract_version`, le chemin de base `/api` et des modèles de points de terminaison canoniques, afin que Studio puisse router sans chemins Supervaizer codés en dur. Le même contrat est disponible à `GET /api/supervaizer/contract`.
-- **Contexte de requête DataResource** — Les rappels DataResource peuvent adopter un argument nommé `context` contenant les identifiants d'espace de travail, de mission, d'agent et de requête, tandis que les rappels historiques continuent de fonctionner sans changement.
-- **Utilitaires de mise à jour de CaseNodes** — `CaseNodes.node_index()` et `CaseNodes.make_update()` déduisent les index d'étape de l'ensemble de nœuds déclaré, au lieu d'obliger les consommateurs à tenir une table d'index distincte.
+- **Controller contract metadata for Studio** — `server.register` now advertises `controller_contract_version`, `/api` base path, and canonical endpoint templates so Studio can route without hardcoded Supervaizer paths. The same contract is available at `GET /api/supervaizer/contract`.
+- **DataResource request context** — DataResource callbacks can opt into a `context` keyword with workspace, mission, agent, and request identifiers while legacy callbacks continue to work unchanged.
+- **CaseNodes update helpers** — `CaseNodes.node_index()` and `CaseNodes.make_update()` derive step indexes from the declared node set instead of requiring consumers to maintain a separate index map.
 
-### Modifié {#changed-12}
+### Changed
 
-- **Les champs DataResource peuvent être marqués comme sensibles** — `DataResourceField.sensitive` est inclus dans les charges utiles d'enregistrement pour le masquage côté Studio.
+- **DataResource fields can be marked sensitive** — `DataResourceField.sensitive` is included in registration payloads for Studio masking.
 
 ### Tests
 
-- Nouveau : `tests/test_contracts.py` pour les modèles de points de terminaison du contrat, l'export du schéma, la sûreté des imports, le comportement du résolveur et les en-têtes de contexte DataResource.
-- Nouveau : couverture de `tests/test_case.py` pour `CaseNodes.node_index()` et `CaseNodes.make_update()`.
-- Mis à jour : `tests/test_routes.py` pour vérifier que les rappels DataResource reçoivent un `DataResourceContext` issu des en-têtes `X-Supervaize-*` transmis.
-- Mis à jour : `tests/test_server.py` pour vérifier que les informations d'enregistrement et `/api/supervaizer/contract` exposent des métadonnées de contrat `/api` identiques.
-- Supprimé : aucun.
+- New: `tests/test_contracts.py` for contract endpoint templates, schema export, import safety, resolver behavior, and DataResource context headers.
+- New: `tests/test_case.py` coverage for `CaseNodes.node_index()` and `CaseNodes.make_update()`.
+- Updated: `tests/test_routes.py` to verify DataResource callbacks receive `DataResourceContext` from forwarded `X-Supervaize-*` headers.
+- Updated: `tests/test_server.py` to assert registration info and `/api/supervaizer/contract` expose matching `/api` contract metadata.
+- Deleted: none.
 
 `just test`
 
-| Statut     | Nombre |
-| ---------- | ------ |
-| ✅ Réussis | 514    |
-| 🤔 Ignorés | 0      |
-| 🔴 Échoués | 0      |
-| ⏱️ en      | 01:03  |
+| Status     | Count |
+| ---------- | ----- |
+| ✅ Passed  | 514   |
+| 🤔 Skipped | 0     |
+| 🔴 Failed  | 0     |
+| ⏱️ in      | 01:03 |
 
 ## [0.15.1] - 2026-04-20
 
-### Corrigé {#fixed-9}
+### Fixed
 
-- **Compatibilité de `TemplateResponse` avec Starlette 0.50** — `routers/public.py` et `routes.py` utilisent désormais la nouvelle API `TemplateResponse(request, name, context)`. L'ancienne forme à deux arguments `TemplateResponse(name, context)` a été supprimée dans Starlette 0.50.0, ce qui provoquait un plantage `TypeError: unhashable type: 'dict'` à chaque requête `GET /`.
+- **`TemplateResponse` Starlette 0.50 compatibility** — Updated `routers/public.py` and `routes.py` to use the new `TemplateResponse(request, name, context)` API. The old two-argument form `TemplateResponse(name, context)` was removed in Starlette 0.50.0, causing a `TypeError: unhashable type: 'dict'` crash on every `GET /` request.
 
 ## [0.15.0] - 2026-04-20
 
-### Ajouté {#added-13}
+### Added
 
-- **Module `supervaizer.access`** — Nouveau paquet avec trois sous-modules ciblés pour un contrôle d'accès centralisé :
-  - `client_ip.py` — `_extract_client_ip(scope)` extrait l'adresse IP réelle du client à partir du scope ASGI, en respectant `TRUSTED_PROXIES` (variable d'environnement, CIDR séparés par des virgules) pour analyser `X-Forwarded-For` en toute sécurité ; renvoie `""` en cas d'erreur d'analyse (échec fermé).
-  - `tailscale.py` — la dépendance FastAPI `require_tailscale` impose que les requêtes proviennent de la plage CGNAT Tailscale `100.64.0.0/10` ; lève une erreur HTTP 403 ou `WebSocketException(1008)` en cas de refus ; journalise via `log_access_denied_tailscale`.
-  - `api_auth.py` — les dépendances FastAPI `require_api_key` / `require_scope` pour l'authentification machine à machine avec un modèle de portées hiérarchique (`write` implique `read`). Le registre `API_KEYS` est vide par défaut ; la variable d'environnement `SUPERVAIZER_API_KEY` est préchargée comme entrée de portée `write` à l'import.
+- **`supervaizer.access` module** — New package with three focused sub-modules for centralized access control:
+  - `client_ip.py` — `_extract_client_ip(scope)` extracts the real client IP from ASGI scope, honoring `TRUSTED_PROXIES` (env var, comma-separated CIDRs) to safely parse `X-Forwarded-For`; returns `""` on any parse error (fail-closed).
+  - `tailscale.py` — `require_tailscale` FastAPI dependency enforces that requests originate from the Tailscale CGNAT range `100.64.0.0/10`; raises HTTP 403 or `WebSocketException(1008)` on denial; logs via `log_access_denied_tailscale`.
+  - `api_auth.py` — `require_api_key` / `require_scope` FastAPI dependencies for machine-to-machine auth with a hierarchical scope model (`write` implies `read`). `API_KEYS` registry is empty by default; `SUPERVAIZER_API_KEY` env var is pre-loaded as a `write`-scope entry at import time.
 
-- **Module `supervaizer.routers`** — Trois fabriques de routeurs qui remplacent les appels `Security(...)` dispersés route par route :
-  - `public_router` — surface sans authentification pour la page d'accueil (`/`) et la découverte A2A (`/.well-known/*`).
-  - `private_router` (préfixe `/manage`) — interface d'administration et WebSocket du workbench, protégés par `require_tailscale` au niveau du routeur.
-  - `api_router` (préfixe `/api`) — surface machine à machine (`/api/supervaizer/…`, `/api/agents/{slug}/…`), protégée par `require_api_key` ; les points de terminaison qui modifient des données appliquent en plus `require_scope("write")`.
+- **`supervaizer.routers` module** — Three router factories that replace scattered per-route `Security(...)` calls:
+  - `public_router` — unauthenticated surface for home page (`/`) and A2A discovery (`/.well-known/*`).
+  - `private_router` (prefix `/manage`) — admin UI and workbench WebSocket, gated by `require_tailscale` at router level.
+  - `api_router` (prefix `/api`) — machine-to-machine surface (`/api/supervaizer/…`, `/api/agents/{slug}/…`), gated by `require_api_key`; write-mutating endpoints additionally enforce `require_scope("write")`.
 
-- **Utilitaires `log_access_denied_tailscale` et `log_access_denied_api`** dans `supervaizer.common` — entrées de journal `WARNING` structurées pour chaque requête refusée, avec l'IP, le chemin, la raison et un aperçu tronqué de la clé (jamais la valeur brute de la clé).
+- **`log_access_denied_tailscale` and `log_access_denied_api` helpers** in `supervaizer.common` — structured `WARNING` log entries for every denied request, including IP, path, reason, and a truncated key preview (never the raw key value).
 
-### Modifié {#changed-13}
+### Changed
 
-- **Interface d'administration déplacée de `/admin` vers `/manage`** — Toutes les routes d'administration, le workbench et les liens des modèles HTML sont mis à jour. `private_router` (préfixe `/manage`) protège la surface par un accès réservé à Tailscale au lieu de l'ancienne combinaison `AdminIPAllowlistMiddleware` + clé d'API.
+- **Admin UI moved from `/admin` to `/manage`** — All admin routes, workbench, and HTML template links updated. `private_router` (prefix `/manage`) gates the surface with Tailscale-only access instead of the previous `AdminIPAllowlistMiddleware` + API-key combo.
 
-- **Routes d'API déplacées de `/supervaizer/…` vers `/api/supervaizer/…`** — Tous les points de terminaison machine à machine se trouvent désormais sous le préfixe `/api` fourni par `api_router`. Les clients doivent mettre à jour leurs chemins de base en conséquence.
+- **API routes moved from `/supervaizer/…` to `/api/supervaizer/…`** — All machine-to-machine endpoints now live under the `/api` prefix provided by `api_router`. Clients must update base paths accordingly.
 
-- **`AdminIPAllowlistMiddleware` supprimé** — Remplacé par `require_tailscale` au niveau du routeur. Le module `admin/ip_allowlist.py` est supprimé.
+- **`AdminIPAllowlistMiddleware` removed** — Replaced by `require_tailscale` at router level. The `admin/ip_allowlist.py` module is deleted.
 
-- **`Security(server.verify_api_key)` par route supprimé** de `routes.py` et `data_routes.py` — L'authentification est désormais appliquée une seule fois au niveau de `api_router`.
+- **Per-route `Security(server.verify_api_key)` removed** from `routes.py` and `data_routes.py` — Authentication is now enforced once at the `api_router` level.
 
-- **Authentification d'administration simplifiée, réservée à Tailscale** — `verify_admin_access`, la gestion du paramètre de requête `?key=` et la génération/validation du jeton de console sont supprimés de `admin/routes.py` et `admin/workbench_routes.py`.
+- **Admin auth simplified to Tailscale-only** — `verify_admin_access`, `?key=` query-param handling, and console-token generation/validation are removed from `admin/routes.py` and `admin/workbench_routes.py`.
 
-### Sécurité {#security-2}
+### Security
 
-- **Clés d'API par défaut codées en dur supprimées** — `API_KEYS` est désormais vide au démarrage ; aucun identifiant n'est livré avec le paquet. Seule `SUPERVAIZER_API_KEY` (variable d'environnement fournie par l'opérateur) alimente le registre.
+- **Removed hard-coded default API keys** — `API_KEYS` is now empty at startup; no credentials ship with the package. Only `SUPERVAIZER_API_KEY` (operator-supplied env var) populates the registry.
 
 ### Tests
 
-- Nouveau : `tests/test_access_client_ip.py`, `tests/test_access_tailscale.py`, `tests/test_access_api_auth.py` couvrant la nouvelle couche d'accès.
-- Mis à jour : `test_routes.py`, `test_routes_case_update.py`, `test_data_resource.py` — chemins préfixés par `/api`.
-- Mis à jour : `test_admin_routes.py`, `test_workbench_routes.py` — préfixe `/admin` → `/manage` ; la barrière Tailscale est contournée via `dependency_overrides`.
-- Supprimé : `test_admin_ip_allowlist.py` — la couverture est passée aux nouveaux tests d'accès.
+- New: `tests/test_access_client_ip.py`, `tests/test_access_tailscale.py`, `tests/test_access_api_auth.py` covering the new access layer.
+- Updated: `test_routes.py`, `test_routes_case_update.py`, `test_data_resource.py` — paths prefixed with `/api`.
+- Updated: `test_admin_routes.py`, `test_workbench_routes.py` — prefix `/admin` → `/manage`; Tailscale gate bypassed via `dependency_overrides`.
+- Deleted: `test_admin_ip_allowlist.py` — coverage moved to new access tests.
 
 `just test`
 
-| Statut     | Nombre |
-| ---------- | ------ |
-| ✅ Réussis | 505    |
-| 🤔 Ignorés | 0      |
-| 🔴 Échoués | 0      |
-| ⏱️ en      | 01:07  |
+| Status     | Count |
+| ---------- | ----- |
+| ✅ Passed  | 505   |
+| 🤔 Skipped | 0     |
+| 🔴 Failed  | 0     |
+| ⏱️ in      | 01:07 |
 
 ## [0.14.2] - 2026-04-16
 
-### Ajouté {#added-14}
+### Added
 
-- **Montage automatique des routes de ressources de données au démarrage** — `Server` monte désormais les routeurs CRUD générés pour tout agent qui déclare `data_resources`, de sorte que les points de terminaison sont disponibles dès le démarrage du serveur, sans câblage manuel supplémentaire.
+- **Automatic data resource route mounting at startup** — `Server` now mounts generated CRUD routers for any agent that declares `data_resources`, so endpoints are available immediately after server boot without extra manual wiring.
 
-### Corrigé {#fixed-10}
+### Fixed
 
-- **`DataResource.registration_info` inclut désormais un `display_label` calculé pour chaque champ** — Les charges utiles des champs de ressource envoyées à Studio exposent désormais les libellés résolus (`display_label`) au lieu des seuls exports bruts du modèle, ce qui garantit des noms de champs corrects dans l'interface.
+- **`DataResource.registration_info` now includes computed `display_label` per field** — Resource field payloads sent to Studio now expose resolved labels (`display_label`) instead of only raw model dumps, ensuring proper field naming in the UI.
 
-- **`JobStartConfirmationEvent` est émis une fois les métadonnées d'exécution de `job_start` disponibles** — L'événement de confirmation est désormais envoyé après le remplissage de `job.metadata` à partir de la charge utile de réponse de `job_start`, afin que Studio reçoive des métadonnées complètes dans l'événement de confirmation de démarrage.
+- **`JobStartConfirmationEvent` is emitted after `job_start` execution metadata is available** — The confirmation event is now sent after `job.metadata` is populated from the `job_start` response payload, so Studio receives complete metadata in the start confirmation event.
 
-### Résultats des tests unitaires {#unit-tests-results}
+### Unit Tests Results
 
 `just test`
 
-| Statut     | Nombre |
-| ---------- | ------ |
-| ✅ Réussis | 500    |
-| 🤔 Ignorés | 0      |
-| 🔴 Échoués | 0      |
-| ⏱️ en      | ~70s   |
+| Status     | Count |
+| ---------- | ----- |
+| ✅ Passed  | 500   |
+| 🤔 Skipped | 0     |
+| 🔴 Failed  | 0     |
+| ⏱️ in      | ~70s  |
 
 ## [0.14.1] - 2026-04-15
 
 ## [0.14.0] - 2026-04-14
 
-### Ajouté {#added-15}
+### Added
 
-- **Classe `DataResource`** — Déclare des points de terminaison CRUD détenus par l'agent et exposés à Studio, avec `name`, `entity_type`, `description`, `operations` (liste d'opérations CRUD), et les indicateurs `importable` (prise en charge de l'import en masse) et `deletable`.
+- **`DataResource` class** — Declares agent-owned CRUD endpoints exposed to Studio with `name`, `entity_type`, `description`, `operations` (list of CRUD operations), `importable` (bulk import support), and `deletable` flags.
 
-- **Classe `DataResourceField`** — Décrit le schéma d'un champ avec les attributs `name`, `type`, `description`, `editable` et `visible`, pour un affichage validé dans les formulaires Studio.
+- **`DataResourceField` class** — Describes field schema with `name`, `type`, `description`, `editable`, and `visible` attributes for validated rendering in Studio forms.
 
-- **Énumération `FieldType`** — Types de champ validés : `STRING`, `INTEGER`, `BOOLEAN`, `DATE`, `DATETIME`, `TEXT`, `EMAIL`, `URL`, pour un traitement cohérent des données entre les agents et Studio.
+- **`FieldType` enum** — Validated field types: `STRING`, `INTEGER`, `BOOLEAN`, `DATE`, `DATETIME`, `TEXT`, `EMAIL`, `URL` for consistent data handling across agents and Studio.
 
-- **Énumération `Editable`** — Contrôle le comportement des formulaires Studio pour chaque champ : `ALWAYS` (modifiable dans tous les formulaires), `CREATE_ONLY` (modifiable uniquement à la création), `NEVER` (affichage en lecture seule).
+- **`Editable` enum** — Controls Studio form behaviour per field: `ALWAYS` (edit in all forms), `CREATE_ONLY` (edit only on creation), `NEVER` (read-only display).
 
-- **`metadata: dict` sur `AbstractJob` et `CaseAbstractModel`** — Des métadonnées arbitraires transitent par `registration_info` jusqu'à Studio, ce qui permet aux agents d'attacher aux jobs et aux cases un contexte et des données de suivi personnalisés.
+- **`metadata: dict` on `AbstractJob` and `CaseAbstractModel`** — Arbitrary metadata flows through `registration_info` to Studio, enabling agents to attach custom context and tracking data to jobs and cases.
 
-- **`data_resources: list[DataResource]` sur `Agent`** — Inclus dans `registration_info` pour que Studio découvre et affiche les interfaces CRUD des données gérées par l'agent.
+- **`data_resources: list[DataResource]` on `Agent`** — Included in `registration_info` for Studio to discover and render CRUD interfaces for agent-managed data.
 
-- **Routes CRUD FastAPI générées automatiquement** — Pour chaque opération `DataResource` déclarée, Supervaizer monte automatiquement des routes (GET, POST, PATCH, DELETE) à `/agents/{slug}/data/{resource}/...`.
+- **Auto-generated FastAPI CRUD routes** — For each declared `DataResource` operation, Supervaizer auto-mounts routes (GET, POST, PATCH, DELETE) at `/agents/{slug}/data/{resource}/...`.
 
-- **Route d'import en masse** — Lorsque `importable=True` sur une `DataResource`, une route `POST /data/{resource}/import/` accepte du CSV ou du JSON pour une création par lot, ce qui permet à Studio de charger des données en masse.
+- **Bulk import route** — When `importable=True` on a `DataResource`, a `POST /data/{resource}/import/` route accepts CSV or JSON for batch creation, enabling Studio to load data in bulk.
 
-### Résultats des tests unitaires {#unit-tests-results-1}
+### Unit Tests Results
 
 `just test`
 
-| Statut     | Nombre |
-| ---------- | ------ |
-| ✅ Réussis | 492    |
-| 🤔 Ignorés | 0      |
-| 🔴 Échoués | 0      |
-| ⏱️ en      | ~70s   |
+| Status     | Count |
+| ---------- | ----- |
+| ✅ Passed  | 492   |
+| 🤔 Skipped | 0     |
+| 🔴 Failed  | 0     |
+| ⏱️ in      | ~70s  |
 
 ## [0.13.3] 2026-04-14
 
-### Ajouté {#added-16}
+### Added
 
-- **`CaseNodeUpdate.upsert` et `Case.patch_step`** — Chemin facultatif de mise à jour d'étape pour Studio : lorsque `upsert` vaut true, l'étape de case existante au même index est mise à jour au lieu d'être ajoutée. `Case.patch_step(index, update)` définit `index` et `upsert` sur la mise à jour, envoie `send_update_case` et remplace l'entrée correspondante dans `Case.updates`. Sérialisé dans `CaseNodeUpdate.registration_info` pour la charge utile du contrôleur.
+- **`CaseNodeUpdate.upsert` and `Case.patch_step`** — Optional step update path for Studio: when `upsert` is true, the existing case step at the same index is updated instead of appending. `Case.patch_step(index, update)` sets `index` and `upsert` on the update, sends `send_update_case`, and replaces the matching entry in `Case.updates`. Serialized in `CaseNodeUpdate.registration_info` for the controller payload.
 
-- **Réponse humaine avec `casestep_index`** — `POST /jobs/{job_id}/cases/{case_id}/update` : si `request.answer` inclut `casestep_index`, le contrôleur appelle `case.patch_step(int(casestep_index), update)` et exécute `PersistentEntityLifecycle.handle_event(..., INPUT_RECEIVED)` au lieu de `receive_human_input`. Omettez `casestep_index` pour retrouver le comportement précédent d'ajout / de réception de saisie humaine.
+- **Human answer with `casestep_index`** — `POST /jobs/{job_id}/cases/{case_id}/update`: if `request.answer` includes `casestep_index`, the controller calls `case.patch_step(int(casestep_index), update)` and runs `PersistentEntityLifecycle.handle_event(..., INPUT_RECEIVED)` instead of `receive_human_input`. Omit `casestep_index` for the previous append/receive-human-input behavior.
 
-- **Tests** — `tests/test_routes_case_update.py` couvre le 404 d'un job, les paramètres `human_answer` de type workbench (y compris `casestep_index` retiré de `fields`), un seul agent propriétaire face à plusieurs agents, et l'ignorance lorsque `job.agent_name` ne figure pas sur le serveur.
+- **Tests** — `tests/test_routes_case_update.py` covers job 404, workbench-style `human_answer` params (including `casestep_index` stripped from `fields`), single owning agent vs multiple agents, and skip when `job.agent_name` is not on the server.
 
-### Modifié {#changed-14}
+### Changed
 
-- **Contexte de requête des choix dynamiques** — `POST .../start/dynamic_choices` transmet désormais `workspace_slug` à `dynamic_choices_callback`, en plus de `workspace_id` et `mission_id` (Supervaize Studio l'envoie dans le corps JSON).
+- **Dynamic choices request context** — `POST .../start/dynamic_choices` now passes `workspace_slug` through to `dynamic_choices_callback` alongside `workspace_id` and `mission_id` (Supervaize Studio sends it in the JSON body).
 
-- **`POST /jobs/{job_id}/cases/{case_id}/update` (human_answer)** — Résout le job d'abord avec `Jobs().get_job` en mémoire, puis avec la version persistée (`include_persisted=True`) s'il manque. Renvoie **404** lorsque le job n'existe pas. N'envoie `human_answer` qu'au propriétaire du job via `server.get_agent_by_name(job.agent_name)` et `agent._execute(...)`, avec la même forme de paramètres que la route de validation humaine du workbench (`fields`, `context`, `payload`, `job_id`, `case_id`, `message` facultatif). Retire `casestep_index` de `fields` pour le hook. Exécute le hook dans un pool de threads pour ne pas bloquer la boucle d'événements.
+- **`POST /jobs/{job_id}/cases/{case_id}/update` (human_answer)** — Resolves the job with in-memory `Jobs().get_job` first, then persisted (`include_persisted=True`) if missing. Returns **404** when the job does not exist. Dispatches `human_answer` only for the job owner via `server.get_agent_by_name(job.agent_name)` and `agent._execute(...)`, using the same parameter shape as the workbench HITL route (`fields`, `context`, `payload`, `job_id`, `case_id`, optional `message`). Strips `casestep_index` from `fields` for the hook. Runs the hook in a thread pool executor to avoid blocking the event loop.
 
-### Résultats des tests unitaires {#unit-tests-results-2}
+### Unit Tests Results
 
 `just test`
 
-| Statut     | Nombre |
-| ---------- | ------ |
-| ✅ Réussis | 473    |
-| 🤔 Ignorés | 0      |
-| 🔴 Échoués | 0      |
-| ⏱️ en      | ~70s   |
+| Status     | Count |
+| ---------- | ----- |
+| ✅ Passed  | 473   |
+| 🤔 Skipped | 0     |
+| 🔴 Failed  | 0     |
+| ⏱️ in      | ~70s  |
 
 ## [0.13.1]
 
-### Ajouté {#added-17}
+### Added
 
-- **`ADMIN_ALLOWED_IPS` pour l'interface d'administration** — Lorsqu'elle est définie, seules les adresses IP de client correspondantes peuvent accéder à `/admin` (HTML, API, fichiers statiques, WebSocket). Adresses IP séparées par des virgules et notation CIDR facultative ; vide ou non définie, elle autorise tout le monde. Utilise la première adresse de `X-Forwarded-For` lorsqu'elle est présente.
-- **Choix dynamiques pour `AgentMethodField`** — Les champs peuvent désormais utiliser `dynamic_choices` au lieu de `choices` statiques pour résoudre les options à l'exécution via un rappel. Ajoutez un appelable `dynamic_choices_callback` (signature : `(method_name: str, context: dict) -> dict[str, list[tuple[str, str]]]`) au constructeur de `Agent` et une clé `dynamic_choices` à votre `AgentMethodField`. Supervaize Studio récupère les choix auprès du nouveau point de terminaison `POST /supervaizer/agents/{slug}/start/dynamic_choices` (avec `workspace_id`, `workspace_slug` et `mission_id` dans le corps de la requête) lors de l'affichage du formulaire de lancement du job. `choices` statiques et `dynamic_choices` s'excluent mutuellement sur un champ. Voir le [guide des choix dynamiques](https://docs.runwaize.com/docs/supervaizer-controller/dynamic-choices).
+- **`ADMIN_ALLOWED_IPS` for admin UI** — When set, only matching client IPs may access `/admin` (HTML, APIs, static files, WebSocket). Comma-separated IPs and optional CIDR notation; empty or unset allows all. Uses the first address in `X-Forwarded-For` when present.
+- **Dynamic choices for `AgentMethodField`** — Fields can now use `dynamic_choices` instead of static `choices` to resolve options at runtime via a callback. Add a `dynamic_choices_callback` callable (signature: `(method_name: str, context: dict) -> dict[str, list[tuple[str, str]]]`) to the `Agent` constructor and a `dynamic_choices` key to your `AgentMethodField`. Supervaize Studio fetches choices from the new `POST /supervaizer/agents/{slug}/start/dynamic_choices` endpoint (with `workspace_id`, `workspace_slug`, and `mission_id` in the request body) when rendering the job start form. Static `choices` and `dynamic_choices` are mutually exclusive on a field. See [Dynamic Choices guide](https://docs.runwaize.com/docs/supervaizer-controller/dynamic-choices).
 
-### Résultats des tests unitaires {#unit-tests-results-3}
+### Unit Tests Results
 
 `just test`
 
-| Statut     | Nombre |
-| ---------- | ------ |
-| ✅ Réussis | 464    |
-| 🤔 Ignorés | 0      |
-| 🔴 Échoués | 0      |
-| ⏱️ en      | 65s    |
+| Status     | Count |
+| ---------- | ----- |
+| ✅ Passed  | 464   |
+| 🤔 Skipped | 0     |
+| 🔴 Failed  | 0     |
+| ⏱️ in      | 65s   |
 
 ## [0.12.0]
 
-### Ajouté {#added-18}
+### Added
 
-- **Routes personnalisées** — Les agents peuvent monter leur propre `APIRouter` FastAPI via le nouveau champ `custom_routes` de `Agent`. Supervaizer les monte sous le routeur d'API à `/api/agents/{slug}/...` (les chemins définis sur le routeur imbriqué s'ajoutent après ce préfixe) sans inspecter ni gérer les routes. Permet aux agents d'exposer des points de terminaison d'outils, des webhooks ou n'importe quelle API HTTP à côté du workbench.
+- **Custom routes** — Agents can mount their own FastAPI `APIRouter` via the new `custom_routes` field on `Agent`. Supervaizer mounts them under the API router at `/api/agents/{slug}/...` (paths defined on the nested router append after that prefix) without inspecting or managing the routes. Enables agents to expose tool endpoints, webhooks, or any HTTP API alongside the workbench.
 
-- **Étapes planifiées** — `CaseNodeUpdate` gagne les champs `scheduled_at`, `scheduled_method`, `scheduled_params` et `scheduled_status`. Les étapes avec `scheduled_at` sont différées jusqu'à l'heure prévue. Un exécuteur d'arrière-plan interroge toutes les 60 secondes et appelle automatiquement la méthode de l'agent. Le workbench affiche un compte à rebours et les commandes « Execute now » et « Cancel » sur les étapes planifiées en attente. Permet une orchestration temporelle (planification d'appels, nouvelles tentatives avec temporisation croissante, actions de suivi).
-  - Modèle : `CaseNodeUpdate.scheduled_at / scheduled_method / scheduled_params / scheduled_status`
-  - Propriété : `CaseNodeUpdate.is_scheduled` renvoie `True` lorsque `scheduled_at` est défini
-  - Exécuteur : `_run_scheduled_step_loop` — tâche asyncio d'arrière-plan, interrogation toutes les 60 s
-  - Routes : `POST .../execute`, `POST .../cancel`, `PATCH .../schedule` pour la gestion des étapes
-  - Interface : badges de statut (pending/executing/completed/failed/cancelled), boutons execute now / cancel
-  - `Case.cancel_scheduled_steps()` — annule toutes les étapes en attente à l'arrêt du job
-  - `Cases.get_due_scheduled_steps()` — renvoie les étapes dont `scheduled_at <= now()` et dont le statut est `pending`
+- **Scheduled steps** — `CaseNodeUpdate` gains `scheduled_at`, `scheduled_method`, `scheduled_params`, `scheduled_status` fields. Steps with `scheduled_at` are deferred until the scheduled time. A background executor polls every 60 seconds and calls the agent method automatically. The workbench shows countdown, "Execute now", and "Cancel" controls on pending scheduled steps. Enables time-based orchestration (call scheduling, retries with backoff, follow-up actions).
+  - Model: `CaseNodeUpdate.scheduled_at / scheduled_method / scheduled_params / scheduled_status`
+  - Property: `CaseNodeUpdate.is_scheduled` returns `True` when `scheduled_at` is set
+  - Executor: `_run_scheduled_step_loop` — background asyncio task, polls every 60s
+  - Routes: `POST .../execute`, `POST .../cancel`, `PATCH .../schedule` for step management
+  - UI: status badges (pending/executing/completed/failed/cancelled), execute now / cancel buttons
+  - `Case.cancel_scheduled_steps()` — cancels all pending steps on job stop
+  - `Cases.get_due_scheduled_steps()` — returns steps where `scheduled_at <= now()` and status is `pending`
 
-- **Export de `AgentResponse`** — `AgentResponse` est désormais exporté depuis `supervaizer.__init__` pour servir de modèle de réponse typé dans les routes personnalisées et les points de terminaison d'agent.
+- **`AgentResponse` export** — `AgentResponse` is now exported from `supervaizer.__init__` for use as a typed response model in custom routes and agent endpoints.
 
-### Corrigé {#fixed-11}
+### Fixed
 
-- **OpenAPI / JSON Schema (Pydantic 2.12+)** — La construction du schéma FastAPI complet (`GET /openapi.json`, Swagger UI) pouvait lever `PydanticInvalidForJsonSchema: … CallableSchema`. Trois causes racines corrigées :
-  - `AgentMethodAbstract.model_config["example_dict"]` utilisait `"type": str` (type natif Python) — remplacé par la chaîne `"str"`
-  - les schémas imbriqués de `AgentResponse` n'étaient pas reconstruits après les modèles dont ils dépendent — ajout de `AgentResponse.model_rebuild()` après `Case.model_rebuild()` dans `supervaizer/__init__.py`
-  - `CaseNode.factory` était typé `Callable`, qui ne peut pas figurer dans un JSON Schema — remplacé par `Any` (comportement inchangé)
+- **OpenAPI / JSON Schema (Pydantic 2.12+)** — Building the full FastAPI schema (`GET /openapi.json`, Swagger UI) could raise `PydanticInvalidForJsonSchema: … CallableSchema`. Three root causes fixed:
+  - `AgentMethodAbstract.model_config["example_dict"]` used `"type": str` (Python builtin) — changed to string `"str"`
+  - `AgentResponse` nested schemas not rebuilt after dependent models — added `AgentResponse.model_rebuild()` after `Case.model_rebuild()` in `supervaizer/__init__.py`
+  - `CaseNode.factory` typed as `Callable` which cannot appear in JSON Schema — changed to `Any` (behaviour unchanged)
 
 ## [0.11.0]
 
-- **Mécanisme d'interrogation de job (Job Poll)** — Nouvelle méthode facultative `job_poll` dans `AgentMethods` pour l'interrogation manuelle de services externes. Lorsqu'elle est définie, le workbench affiche un bouton « Check for updates » sur les jobs actifs. Un clic appelle le gestionnaire d'interrogation de l'agent, qui vérifie les services externes (boîtes de réception, API d'état d'appel, etc.) et met les cases à jour en conséquence. Permet le développement local sans webhooks : la production utilise de vrais webhooks en temps réel, le mode local utilise le bouton d'interrogation.
-  - `AgentMethods` : nouveau champ `job_poll: AgentMethod | None`
-  - Route : `POST /workbench/jobs/{job_id}/poll` déclenche le gestionnaire d'interrogation de l'agent
-  - Interface : bouton « Check for updates » avec état de chargement, affiché conditionnellement via la variable de modèle `has_poll`
-  - JS : `pollJob()` dans `workbench-form.js` avec le motif de désactivation pendant la requête
+- **Job Poll mechanism** — New optional `job_poll` method in `AgentMethods` for manual external service polling. When defined, the workbench shows a "Check for updates" button on active jobs. Clicking it calls the agent's poll handler, which checks external services (email inboxes, call status APIs, etc.) and updates cases accordingly. Enables local development without webhooks — production uses real-time webhooks, local mode uses the poll button.
+  - `AgentMethods`: new `job_poll: AgentMethod | None` field
+  - Route: `POST /workbench/jobs/{job_id}/poll` triggers the agent's poll handler
+  - UI: "Check for updates" button with loading state, conditionally rendered via `has_poll` template variable
+  - JS: `pollJob()` in `workbench-form.js` with disable-during-request pattern
 
-- **Protection contre le double clic en validation humaine** — Tous les boutons de validation humaine sont désactivés pendant l'envoi via `_postAnswer()`. Les boutons reçoivent `opacity-50 cursor-not-allowed` pendant la requête et sont réactivés en cas d'erreur. Les `submitMessage`/`confirmDialog` de la validation humaine par dialogue sont désormais asynchrones et attendent correctement l'envoi du formulaire avant de réinitialiser l'état.
+- **HITL double-click guard** — All HITL buttons are disabled during submission via `_postAnswer()`. Buttons get `opacity-50 cursor-not-allowed` while in flight and re-enable on error. Dialog HITL `submitMessage`/`confirmDialog` are now async, properly awaiting the form submission before resetting state.
 
-- **Affichage des réponses dans le moniteur** — Les charges utiles d'étape avec une clé `reply` s'affichent sous forme de citation bleue sous la ligne de l'étape. Les charges utiles d'étape avec `approved_content` s'affichent sous forme de carte de confirmation verte.
+- **Monitor reply display** — Step payloads with a `reply` key render as a blue blockquote below the step row. Step payloads with `approved_content` render as a green confirmed card.
 
-- **Affichage de la durée dans le moniteur** — Le format `step_duration` gère désormais les valeurs numériques et les chaînes, ce qui évite un `TypeError` de Jinja2 lorsque la durée provient d'une saisie de formulaire de validation humaine.
+- **Monitor duration display** — `step_duration` format now handles both numeric and string values, preventing Jinja2 `TypeError` when duration comes from HITL form input.
 
-- **Signal terminal WebSocket** — L'état terminal d'un job envoie un signal WS `terminal` qui garde la connexion inactive, ce qui évite les boucles de reconnexion.
+- **WebSocket terminal signal** — Terminal job state sends a `terminal` WS signal that keeps the connection idle, preventing reconnect loops.
 
-- **Utilitaire `is_local_mode()`** — Centralisé dans `supervaizer.common`, il remplace les vérifications en ligne de `os.environ.get("SUPERVAIZER_LOCAL_MODE")` dans `account_service.py` et `server.py`.
+- **`is_local_mode()` helper** — Centralized in `supervaizer.common`, replacing inline `os.environ.get("SUPERVAIZER_LOCAL_MODE")` checks across `account_service.py`, `server.py`.
 
-- **`deque` pour le tampon de journaux** — `_workbench_log_buffer` passe de `list` à `collections.deque(maxlen=500)`, ce qui supprime la logique de troncature manuelle.
+- **`deque` for log buffer** — `_workbench_log_buffer` changed from `list` to `collections.deque(maxlen=500)`, removing manual trim logic.
 
-- **Validation humaine par dialogue** — Nouveau type de validation humaine pour la relecture interactive de contenu via une interface de chat. Lorsque la charge utile d'un `CaseNodeUpdate` contient `supervaizer_dialog`, le workbench affiche une interface de conversation au lieu d'un formulaire figé. Prend en charge l'affinage itératif par des boucles de retour d'information pilotées par un LLM. Champs : `content` (chaîne JSON ou texte brut), `content_type` (email/text/code), `objective`, `instructions`, `messages` (historique de conversation), `confirm_label`.
-  - Modèle : `dialog_renderer.html` avec les macros `render_hitl_dialog` et `render_dialog_confirmed`
-  - JS : `submitDialogMessage(caseId, message)` et `confirmDialog(caseId)` dans `workbench-form.js`
-  - Route : `workbench_routes.py` détecte `supervaizer_dialog` dans les charges utiles de case AWAITING
+- **Dialog HITL** — New HITL type for interactive content review via chat interface. When a `CaseNodeUpdate` payload contains `supervaizer_dialog`, the workbench renders a conversation UI instead of a fixed form. Supports iterative refinement through LLM-powered feedback loops. Fields: `content` (JSON string or plain text), `content_type` (email/text/code), `objective`, `instructions`, `messages` (conversation history), `confirm_label`.
+  - Template: `dialog_renderer.html` with `render_hitl_dialog` and `render_dialog_confirmed` macros
+  - JS: `submitDialogMessage(caseId, message)` and `confirmDialog(caseId)` in `workbench-form.js`
+  - Route: `workbench_routes.py` detects `supervaizer_dialog` in AWAITING case payloads
 
-- **Corrections des URL en mode local** — `supervaizer start --local --port N` affiche désormais correctement des URL localhost partout : sortie de la CLI, journaux de l'interface d'administration, stockage et uvicorn. Corrigé en résolvant les valeurs par défaut de `Server.__init__` à partir des variables d'environnement au moment de l'appel (et non de la définition de la classe) et en veillant à ce que les valeurs fournies par la CLI l'emportent sur celles du fichier `.env`.
+- **Local mode URL fixes** — `supervaizer start --local --port N` now correctly shows localhost URLs everywhere: CLI output, admin interface logs, storage, and uvicorn. Fixed by resolving `Server.__init__` defaults from env vars at call time (not class definition time) and ensuring CLI-provided values take precedence over `.env` file values.
 
-- **Ignorance des événements en mode local** — `account_service.send_event()` renvoie un `ApiSuccess` sans effet lorsque `SUPERVAIZER_LOCAL_MODE=true`, ce qui évite les erreurs HTTP contre l'API SaaS pendant le développement local.
+- **Local mode event skipping** — `account_service.send_event()` returns a no-op `ApiSuccess` when `SUPERVAIZER_LOCAL_MODE=true`, preventing HTTP errors against the SaaS API during local development.
 
-- **Préremplissage des paramètres d'agent depuis l'environnement** — En mode local, le workbench charge automatiquement les valeurs de `.env` dans les champs de paramètres d'agent, avec des pastilles vertes `.env`. Les champs secrets affichent un texte de substitution masqué ; les champs non secrets affichent la valeur. Le backend se rabat sur les valeurs d'environnement pour les champs vides lors de l'envoi du job.
+- **Agent parameter env pre-fill** — In local mode, the workbench auto-loads `.env` values into agent parameter fields with green `.env` badge indicators. Secret fields show a masked placeholder; non-secret fields display the value. Backend falls back to env values for empty fields on job submission.
 
-- **Protection de l'interrogation HTMX** — Le modèle du moniteur supprime l'interrogation `hx-trigger` lorsqu'un dialogue ou un formulaire de validation humaine est actif, ce qui évite d'écraser le DOM pendant que les utilisateurs interagissent avec les formulaires.
+- **HTMX polling guard** — Monitor template suppresses `hx-trigger` polling when a HITL dialog or form is active, preventing DOM overwrites while users interact with forms.
 
 ### v0.10.27
 
-- **Workbench d'agent** — Interface de test complète pour les agents, directement depuis le panneau d'administration. Disposition en quatre zones : paramètres de l'agent, contrôle des jobs, moniteur d'exécution et journal de console en direct. Prend en charge le démarrage et l'arrêt des jobs, le suivi en temps réel des cases et des étapes par interrogation HTMX, ainsi que l'affichage et l'envoi des formulaires de validation humaine (HITL). Le panneau d'historique des jobs liste toutes les exécutions passées avec des badges de statut.
-  - Backend : `workbench_routes.py` avec 8 points de terminaison FastAPI (page, démarrage, arrêt, statut, moniteur, console, réponse de validation humaine, historique des jobs)
-  - Frontend : `workbench.html`, `workbench_monitor.html`, `workbench_console.html`, `workbench_jobs_list.html`, `workbench-form.js`
-  - Macros partagées de rendu de champs : `field_renderer.html`
+- **Agent Workbench** — Full-featured testing interface for agents directly from the admin panel. Four-zone layout with agent parameters, job control, execution monitor, and live console log. Supports starting/stopping jobs, real-time case and step tracking via HTMX polling, and Human-in-the-Loop (HITL) form rendering and submission. Job history panel lists all past executions with status badges.
+  - Backend: `workbench_routes.py` with 8 FastAPI endpoints (page, start, stop, status, monitor, console, HITL answer, job history)
+  - Frontend: `workbench.html`, `workbench_monitor.html`, `workbench_console.html`, `workbench_jobs_list.html`, `workbench-form.js`
+  - Shared field renderer macros: `field_renderer.html`
 
-- **Mode de test local (`--local`)** — Exécutez le serveur supervaizer sans identifiants Supervaize Studio pour le développement local et les tests du workbench. Comprend un agent Hello World intégré avec un nombre de cases configurable, des étapes de validation humaine facultatives et la prise en charge de `JobInstructions.check()` pour un arrêt propre. Clé d'API par défaut `local-dev`, bandeau ambre dans l'interface d'administration.
-  - CLI : `supervaizer start --local` / `just local`
-  - Agent : `examples/hello_world_agent.py` avec `_LocalAccount` (simulacre de Studio sans effet)
-  - Fabrique de serveur : `examples/local_server.py`
+- **Local test mode (`--local`)** — Run the supervaizer server without Supervaize Studio credentials for local development and workbench testing. Includes built-in Hello World agent with configurable case count, optional HITL steps, and `JobInstructions.check()` support for graceful stop. Default API key `local-dev`, amber banner in admin UI.
+  - CLI: `supervaizer start --local` / `just local`
+  - Agent: `examples/hello_world_agent.py` with `_LocalAccount` (no-op Studio stub)
+  - Server factory: `examples/local_server.py`
 
-### Modifié {#changed-15}
+### Changed
 
-- **Navigation d'administration** — L'accès au workbench passe du menu déroulant de navigation à des cartes par agent, avec un bouton vert « Workbench » direct. Suppression du bouton « New Agent » dans la liste des agents.
-- **Authentification d'administration** — Résolution de la clé d'API refactorisée pour prendre en charge l'instance de serveur local (`_get_admin_api_key`, `_is_local_mode`), avec une chaîne de repli : état du serveur → variable d'environnement → valeur par défaut.
+- **Admin navigation** — Workbench access moved from nav dropdown to per-agent cards with direct green "Workbench" button. Removed "New Agent" button from agents list.
+- **Admin auth** — Refactored API key resolution to support local server instance (`_get_admin_api_key`, `_is_local_mode`), with fallback chain: server state → env var → default.
 
-### Corrigé {#fixed-12}
+### Fixed
 
-- **`CaseNode.factory` est désormais facultatif** — Le champ `CaseNode.factory` passe de obligatoire à `Optional[Callable] = None`. Auparavant, `factory` était `exclude=True` (correctement omis de la sérialisation), mais restait exigé par la validation Pydantic. Cela faisait échouer `AgentResponse(**agent.registration_info)` avec des erreurs `Field required` sur la route `GET /supervaizer/agents`, car le dict aller-retour ne contenait jamais `factory`. Les agents dotés de workflows à base de CaseNode ne pouvaient pas s'enregistrer. ([#6](https://github.com/supervaize/supervaizer/issues/6))
+- **CaseNode.factory now optional** — `CaseNode.factory` field changed from required to `Optional[Callable] = None`. Previously, `factory` was `exclude=True` (correctly omitted from serialization), but still required by Pydantic validation. This caused `AgentResponse(**agent.registration_info)` to fail with `Field required` errors on the `GET /supervaizer/agents` route, because the round-tripped dict never contained `factory`. Agents with CaseNode-based workflows were unable to register. ([#6](https://github.com/supervaize/supervaizer/issues/6))
 
-### Modifié {#changed-16}
+### Changed
 
-- **CI** – Workflow du paquet Python : l'installation des dépendances utilise désormais `uv sync --extra dev --extra deploy` (ajoute les extras de déploiement à la CI).
+- **CI** – Python package workflow: dependency install now uses `uv sync --extra dev --extra deploy` (adds deploy extras for CI).
 
-### Résultats des tests unitaires {#unit-tests-results-4}
+### Unit Tests Results
 
-| Statut     | Nombre |
-| ---------- | ------ |
-| ✅ Réussis | 433    |
-| 🤔 Ignorés | 0      |
-| 🔴 Échoués | 0      |
-| ⏱️ en      | 50s    |
+| Status     | Count |
+| ---------- | ----- |
+| ✅ Passed  | 433   |
+| 🤔 Skipped | 0     |
+| 🔴 Failed  | 0     |
+| ⏱️ in      | 50s   |
 
 ## [0.10.19]
 
-### Ajouté {#added-19}
+### Added
 
-- **Serveur : `index.html` local facultatif** – Si un `index.html` local existe, le serveur le sert comme réponse de la page d'accueil.
+- **Server: optional local index.html** – If a local `index.html` exists, the server serves it for the home page response.
 
-### Modifié {#changed-17}
+### Changed
 
-- **Dépendances** – `boto3`/`botocore` passés à 1.42.41 (fichier de verrouillage). `ruff` passé à 0.15.0 et configuration pre-commit mise à jour.
-- **Index d'administration** – Simplification des informations affichées dans le modèle d'index d'administration.
-- **CI** – Workflow de publication PyPI : ajout de paramètres de concurrence pour annuler les exécutions en cours.
+- **Dependencies** – Bumped `boto3`/`botocore` to 1.42.41 (lock file). Updated `ruff` to 0.15.0 and pre-commit config.
+- **Admin index** – Simplified displayed information in the admin index template.
+- **CI** – PyPI publish workflow: added concurrency settings to cancel in-progress runs.
 
 ## [0.10.18]
 
-### Ajouté {#added-20}
+### Added
 
-- **SUPERVAIZER_PRIVATE_KEY** – `_get_or_create_private_key` lit la clé depuis l'environnement, ou la génère et la définit. Le tableau de bord d'administration affiche un avertissement réservé au développement (à ne pas exposer en production).
+- **SUPERVAIZER_PRIVATE_KEY** – `_get_or_create_private_key` reads key from env or generates and sets it. Admin dashboard shows a development-only warning (not for production exposure).
 
-### Modifié {#changed-18}
+### Changed
 
-- **Refactorisation** – Nettoyage du formatage du code et des espaces en fin de ligne (routes d'administration, serveur, exemples, tests, modèles).
+- **Refactor** – Code formatting and trailing whitespace cleanup (admin routes, server, examples, tests, templates).
 
 ## [0.10.17]
 
-### Ajouté {#added-21}
+### Added
 
-- **SUPERVAIZER_PRIVATE_KEY** lue depuis l'environnement si elle est définie ; sinon, création de la clé et définition de la variable d'environnement.
+- **SUPERVAIZER_PRIVATE_KEY** from env if set; else create key and set env.
 
-- **Administration : serveur et données en direct sans persistance** – Sans stockage persistant (par exemple Vercel, serverless), le tableau de bord d'administration et la page des agents n'échouent plus. L'état du serveur, sa configuration et les agents utilisent l'instance de serveur en direct (`app.state.server`) lorsque le stockage ne contient aucun ServerInfo. Les statistiques du tableau de bord, la liste des jobs, la liste des cases et l'activité récente utilisent les registres Jobs/Cases en direct lorsque le stockage est en mémoire et vide.
+- **Admin: live server and data when no persistence** – When there is no persistent storage (e.g. Vercel, serverless), the admin dashboard and agents page no longer fail. Server status, server config, and agents use the live server instance (`app.state.server`) when storage has no ServerInfo. Dashboard stats, jobs list, cases list, and recent activity use live Jobs/Cases registries when storage is in-memory and empty.
 
-### Modifié {#changed-19}
+### Changed
 
-- **Enregistrement auprès du superviseur (sans clé d'API côté frontend)** – Le bouton « Register with supervisor » appelle désormais le backend sans aucune clé d'API. Le backend envoie l'événement SERVER_REGISTER à SUPERVAIZE_API_URL ; aucune authentification n'est requise du frontend pour cette action.
-- **Repli du serveur et des agents dans l'administration** – Les informations du serveur et les agents sont lus d'abord depuis le stockage, puis depuis le serveur en direct lorsque le stockage ne contient aucun ServerInfo (par exemple persistance désactivée). `get_server_status` et `get_server_configuration` acceptent un `request` facultatif pour le repli en direct.
+- **Register with supervisor (no frontend API key)** – The "Register with supervisor" button now calls the backend without any API key. The backend sends the SERVER_REGISTER event to SUPERVAIZE_API_URL; no authentication is required from the frontend for this action.
+- **Admin server/agents fallback** – Server info and agents are read from storage first, then from the live server when storage has no ServerInfo (e.g. persistence disabled). `get_server_status` and `get_server_configuration` accept an optional `request` for the live fallback.
 
-### Corrigé {#fixed-13}
+### Fixed
 
-- **Administration : clé d'API « None » dans les URL** – Lorsque `SUPERVAIZER_API_KEY` n'est pas définie, le modèle n'affiche plus la chaîne littérale `"None"` (par exemple dans `data-admin-key`). SessionStorage ne stocke plus `"None"` issu de `?key=None`, et le frontend traite la chaîne `"None"` comme une absence de clé là où c'est pertinent.
+- **Admin: API key "None" in URLs** – When `SUPERVAIZER_API_KEY` is unset, the template no longer renders the literal string `"None"` (e.g. in `data-admin-key`). SessionStorage no longer stores `"None"` from `?key=None`, and the frontend treats the string `"None"` as no key where applicable.
 
-### Résultats des tests unitaires {#unit-tests-results-5}
+### Unit Tests Results
 
-| Statut     | Nombre |
+| Status     | Count  |
 | ---------- | ------ |
-| ✅ Réussis | 419    |
-| 🤔 Ignorés | 6      |
-| 🔴 Échoués | 0      |
-| ⏱️ en      | 53.16s |
+| ✅ Passed  | 419    |
+| 🤔 Skipped | 6      |
+| 🔴 Failed  | 0      |
+| ⏱️ in      | 53.16s |
 
 ## [0.10.11]
 
-### Ajouté {#added-22}
+### Added
 
-- **Persistance des données facultative (désactivée par défaut)** – Les données ne sont plus persistées dans un fichier par défaut, de sorte que le serveur fonctionne correctement sur Vercel et sur les autres plateformes serverless où le système de fichiers est éphémère.
+- **Optional data persistence (default off)** – Data is no longer persisted to file by default, so the server runs correctly on Vercel and other serverless platforms where the filesystem is ephemeral.
 
-### Modifié {#changed-20}
+### Changed
 
-- **Contrôleur injoignable** – Lorsque le serveur du contrôleur Supervaize n'est pas disponible (connexion refusée ou délai dépassé), l'envoi d'événement échoue désormais proprement avec un message d'erreur court et clair, au lieu d'afficher toute la charge utile et la trace d'appels. Journaux : `Supervaize controller is not available at {url}. Connection refused or timed out. Is the controller server running?` ainsi que le type d'événement et l'exception.
-  - Définissez `SUPERVAIZER_PERSISTENCE=true` (ou `1`/`yes`) pour activer la persistance dans un fichier.
-  - CLI : `supervaizer start --persist` active la persistance pour cette exécution.
-  - Un `StorageManager(db_path=...)` explicite dans le code utilise toujours le stockage fichier (par exemple dans les tests).
-  - Voir [2025_08_PERSISTENCE.md](2025_08_PERSISTENCE.md) pour la configuration.
+- **Controller unreachable** – When the Supervaize controller server is not available (connection refused or timeout), event send now fails gracefully with a short, clear error message instead of dumping the full payload and traceback. Logs: `Supervaize controller is not available at {url}. Connection refused or timed out. Is the controller server running?` and the event type/exception.
+  - Set `SUPERVAIZER_PERSISTENCE=true` (or `1`/`yes`) to enable file persistence.
+  - CLI: `supervaizer start --persist` enables persistence for that run.
+  - Explicit `StorageManager(db_path=...)` in code still uses file storage (e.g. tests).
+  - See [2025_08_PERSISTENCE.md](2025_08_PERSISTENCE.md) for configuration.
 
-### Résultats des tests unitaires {#unit-tests-results-6}
+### Unit Tests Results
 
-| Statut     | Nombre |
+| Status     | Count  |
 | ---------- | ------ |
-| ✅ Réussis | 419    |
-| 🤔 Ignorés | 6      |
-| 🔴 Échoués | 0      |
-| ⏱️ en      | 55.28s |
+| ✅ Passed  | 419    |
+| 🤔 Skipped | 6      |
+| 🔴 Failed  | 0      |
+| ⏱️ in      | 55.28s |
 
 ## [0.10.4]
 
-- Assouplissement de certaines exigences de dépendances
+- Relax some dependencies requirements
 
 ## [0.10.2]
 
-### Modifié {#changed-21}
+### Changed
 
-- **🐍 Prise en charge de Python 3.13** - Ajout de la compatibilité avec Python 3.13
-  - Classificateurs du paquet mis à jour pour inclure Python 3.13
-  - Le processus de construction utilise désormais Python 3.13 pour générer les wheels
-  - La matrice de tests de la CI inclut Python 3.13
-  - Les wheels construits avec Python 3.13 sont compatibles avec Python 3.12 et 3.13
+- **🐍 Python 3.13 Support** - Added Python 3.13 compatibility
+  - Updated package classifiers to include Python 3.13
+  - Build process now uses Python 3.13 for wheel generation
+  - CI test matrix includes Python 3.13
+  - Wheels built with Python 3.13 are compatible with both Python 3.12 and 3.13
 
 ## [0.10.0]
 
-### Ajouté {#added-23}
+### Added
 
-- **🚀 CLI de déploiement cloud** - Système de déploiement automatisé complet pour les agents Supervaizer
-  - Implémentation complète de la [RFC-001 : CLI de déploiement cloud](https://github.com/supervaize/supervaizer/blob/main/docs/rfc/2025_10_001-cloud-deployment-cli.md)
-  - Prise en charge de trois grandes plateformes cloud :
-    - **Google Cloud Run** avec Artifact Registry et Secret Manager
-    - **AWS App Runner** avec ECR et Secrets Manager
+- **🚀 Cloud Deployment CLI** - Complete automated deployment system for Supervaizer agents
+  - Full implementation of [RFC-001: Cloud Deployment CLI](https://github.com/supervaize/supervaizer/blob/main/docs/rfc/2025_10_001-cloud-deployment-cli.md)
+  - Support for three major cloud platforms:
+    - **Google Cloud Run** with Artifact Registry and Secret Manager
+    - **AWS App Runner** with ECR and Secrets Manager
     - **DigitalOcean App Platform**
-  - Nouvelles commandes de déploiement :
-    - `supervaizer deploy plan` - Prévisualise les actions de déploiement avant de les appliquer
-    - `supervaizer deploy up` - Déploie sur la plateforme cloud avec construction, envoi et vérification automatisés
-    - `supervaizer deploy down` - Démantèle le déploiement et nettoie les ressources
-    - `supervaizer deploy status` - Vérifie l'état et la santé du déploiement
-    - `supervaizer deploy local` - Test Docker local avec docker-compose
-    - `supervaizer deploy clean` - Nettoie les artefacts et l'état du déploiement
-  - **Flux Docker automatisé** : construction → envoi → déploiement → vérification
-  - **Gestion des secrets** : traitement sécurisé des clés d'API et des clés RSA via les magasins de secrets du fournisseur cloud
-  - **Vérification de santé** : contrôles de santé automatiques sur le point de terminaison `/.well-known/health`
-  - **Déploiements idempotents** : opérations de création/mise à jour sûres, avec retour arrière en cas d'échec
-  - **Tests locaux** : environnement Docker Compose complet pour tester avant le déploiement
-  - Voir la [documentation des tests locaux](2025_10_LOCAL_TESTING.md) pour le détail
+  - New deployment commands:
+    - `supervaizer deploy plan` - Preview deployment actions before applying
+    - `supervaizer deploy up` - Deploy to cloud platform with automated build, push, and verification
+    - `supervaizer deploy down` - Tear down deployment and clean up resources
+    - `supervaizer deploy status` - Check deployment status and health
+    - `supervaizer deploy local` - Local Docker testing with docker-compose
+    - `supervaizer deploy clean` - Clean up deployment artifacts and state
+  - **Automated Docker Workflow**: Build → Push → Deploy → Verify
+  - **Secret Management**: Secure handling of API keys and RSA keys via cloud provider secret stores
+  - **Health Verification**: Automatic health checks at `/.well-known/health` endpoint
+  - **Idempotent Deployments**: Safe create/update operations with rollback on failure
+  - **Local Testing**: Full Docker Compose environment for pre-deployment testing
+  - See [Local Testing Documentation](2025_10_LOCAL_TESTING.md) for details
 
-- **Modèle d'instructions pour l'agent** - Nouvelle page HTML servie par FastAPI pour les instructions d'intégration à Supervaize
-  - Accessible à `/admin/supervaize-instructions`
-  - Fournit un guide de configuration pas à pas pour les agents
+- **Agent Instructions Template** - New HTML page served by FastAPI for Supervaize integration instructions
+  - Accessible at `/admin/supervaize-instructions`
+  - Provides step-by-step setup guide for agents
 
-- **Utilitaire de vérification de version** - Vérification automatique de la dernière version de Supervaizer
-  - Aide les utilisateurs à rester à jour des dernières fonctionnalités et corrections
-  - Situé dans `supervaizer.utils.version_check`
+- **Version Check Utility** - Automatic check for latest Supervaizer version
+  - Helps users stay up-to-date with latest features and fixes
+  - Located in `supervaizer.utils.version_check`
 
-- **Interface d'administration améliorée**
-  - Nouvelle page de liste des agents en grille
-  - Vues de détail d'agent améliorées
-  - Navigation et cohérence de l'interface améliorées
+- **Enhanced Admin Interface**
+  - New agents listing page with grid view
+  - Improved agent detail views
+  - Better navigation and UI consistency
 
-### Modifié {#changed-22}
+### Changed
 
-- **🔄 Unification des protocoles** - Suppression du protocole ACP au profit du protocole A2A unifié
-  - Suppression du répertoire `src/supervaizer/protocol/acp/` et de tout le code propre à ACP
-  - Suppression du paramètre `acp_endpoints` de la classe Server
-  - Suppression de l'enregistrement des routes ACP et des fichiers de test
-  - Mise à jour de toute la documentation pour refléter une prise en charge exclusive d'A2A
-  - Le protocole A2A a évolué pour intégrer des fonctionnalités de plusieurs standards de communication entre agents, dont l'ancien ACP
-  - Tous les liens vers le protocole A2A sont mis à jour vers [https://a2a-protocol.org/](https://a2a-protocol.org/)
-  - **Changement incompatible** : le paramètre `acp_endpoints` n'est plus accepté à l'initialisation de Server
+- **🔄 Protocol Unification** - Removed ACP protocol in favor of unified A2A protocol
+  - Removed `src/supervaizer/protocol/acp/` directory and all ACP-specific code
+  - Removed `acp_endpoints` parameter from Server class
+  - Removed ACP route registration and test files
+  - Updated all documentation to reflect A2A-only support
+  - The A2A protocol has evolved to incorporate features from multiple agent communication standards, including the former ACP
+  - All A2A protocol links updated to [https://a2a-protocol.org/](https://a2a-protocol.org/)
+  - **Breaking Change**: `acp_endpoints` parameter no longer accepted in Server initialization
 
-- **📦 Optimisation des dépendances** - SDK cloud déplacés vers des dépendances facultatives
-  - Taille du paquet de base nettement réduite
-  - Les dépendances de déploiement cloud sont désormais facultatives : `pip install supervaizer[deploy]`
-  - Le groupe facultatif `deploy` comprend : boto3, docker, google-cloud-artifact-registry, google-cloud-run, google-cloud-secret-manager, psutil
-  - Suppression de la dépendance inutilisée `pymongo`
-  - Versions des dépendances mises à jour pour une meilleure compatibilité
+- **📦 Dependency Optimization** - Cloud SDKs moved to optional dependencies
+  - Base package size significantly reduced
+  - Cloud deployment dependencies now optional: `pip install supervaizer[deploy]`
+  - Optional `deploy` group includes: boto3, docker, google-cloud-artifact-registry, google-cloud-run, google-cloud-secret-manager, psutil
+  - Removed unused `pymongo` dependency
+  - Updated dependency versions for better compatibility
 
-- **Gestion des erreurs améliorée** - Réponses d'erreur de l'API enrichies d'un meilleur contexte
+- **Improved Error Handling** - Enhanced API error responses with better context
 
-- **Mises à jour de la documentation**
-  - Ajout d'une documentation complète sur le déploiement
-  - Mise à jour de la documentation de référence des modèles
-  - README amélioré avec des exemples de déploiement
-  - Mise à jour de 2025_08_PROTOCOLS.md pour se concentrer sur le protocole A2A unifié
-  - Ajout d'une section Évolution des protocoles expliquant la fusion d'ACP
+- **Documentation Updates**
+  - Added comprehensive deployment documentation
+  - Updated model reference documentation
+  - Improved README with deployment examples
+  - Updated 2025_08_PROTOCOLS.md to focus on unified A2A protocol
+  - Added Protocol Evolution section explaining ACP merger
 
-### Corrigé {#fixed-14}
+### Fixed
 
-- Correction d'erreurs dans la documentation de l'API
-- Meilleures annotations de type pour `agent_parameters` et `case_ids` dans job.py
-- Journalisation de santé optimisée dans les routes A2A
+- API documentation errors corrected
+- Improved type hints for `agent_parameters` and `case_ids` in job.py
+- Health logging optimized in A2A routes
 
-### Résultats des tests unitaires {#unit-tests-results-7}
+### Unit Tests Results
 
-| Statut     | Nombre |
+| Status     | Count  |
 | ---------- | ------ |
-| ✅ Réussis | 415    |
-| 🤔 Ignorés | 6      |
-| 🔴 Échoués | 0      |
-| ⏱️ en      | 50.56s |
+| ✅ Passed  | 415    |
+| 🤔 Skipped | 6      |
+| 🔴 Failed  | 0      |
+| ⏱️ in      | 50.56s |
 
-### Notes de migration {#migration-notes}
+### Migration Notes
 
-- **Suppression du protocole ACP** : si votre code utilise le paramètre `acp_endpoints=True`, retirez-le de l'initialisation de Server. Le protocole A2A assure désormais une communication unifiée entre agents.
-- Si vous avez besoin des fonctionnalités de déploiement, installez avec : `pip install supervaizer[deploy]`
-- Pour le développement, installez avec : `pip install supervaizer[dev,deploy]`
-- Aucun autre changement incompatible dans les API ou fonctionnalités existantes
+- **ACP Protocol Removal**: If your code uses `acp_endpoints=True` parameter, remove it from Server initialization. The A2A protocol now provides unified agent communication.
+- If you need deployment features, install with: `pip install supervaizer[deploy]`
+- For development, install with: `pip install supervaizer[dev,deploy]`
+- No other breaking changes to existing APIs or functionality
 
 ## [0.9.8]
 
-### Ajouté {#added-24}
+### Added
 
-- **Système de validation des paramètres** : ajout d'une validation complète des paramètres pour la création de job, avec des messages d'erreur clairs
-  - Nouvelle méthode `validate_parameters()` dans la classe `ParametersSetup` pour valider les paramètres d'agent
-  - Nouvelle méthode `validate_method_fields()` dans la classe `AgentMethod` pour valider les champs de job
-  - Deux points de terminaison de validation distincts pour des besoins différents :
-    - `/validate-agent-parameters` - Valide les paramètres de configuration de l'agent (secrets, clés d'API, etc.)
-    - `/validate-method-fields` - Valide les champs de saisie du job par rapport aux définitions de méthode
-  - Prise en charge de la validation des champs de job comme des paramètres d'agent chiffrés
-  - Messages d'erreur clairs avec des détails précis sur les types de paramètres invalides et les paramètres obligatoires manquants
+- **Parameter Validation System**: Added comprehensive parameter validation for job creation with clean error messages
+  - New `validate_parameters()` method in `ParametersSetup` class for agent parameter validation
+  - New `validate_method_fields()` method in `AgentMethod` class for job field validation
+  - Two separate validation endpoints for different validation needs:
+    - `/validate-agent-parameters` - Validate agent configuration parameters (secrets, API keys, etc.)
+    - `/validate-method-fields` - Validate job input fields against method definitions
+  - Support for validating both job fields and encrypted agent parameters
+  - Clean error messages with specific details about invalid parameter types and missing required parameters
 
-### Corrigé {#fixed-15}
+### Fixed
 
-- L'exécution de `supervaizer start` ne conservait pas l'espace de noms _main_, de sorte que le serveur FastAPI ne démarrait jamais. L'exécution est remplacée par un sous-processus.
-- Type de agent.choice. #TODO: test and decide which to keep (list[str] or list [tuple[str,str]])
-- Lorsque supervisor_account est fourni, les points de terminaison A2A sont activés automatiquement, car Supervaize doit pouvoir déclencher les contrôles de santé. -outil `export_openapi.py` pour générer openapi.json (pour la documentation docusaurus) - automatisation à faire dans docusaurus.
+- Execution of `supervaizer start` was not maintaining the _main_ namespace so the fastapi server was never starting. Replaced execution by sub-process.
+- Type of agent.choice. #TODO: test and decide which to keep (list[str] or list [tuple[str,str]])
+- When supervisor_account is provided, A2A endpoints are automatically activated, because Supervaize needs to be able to trigger the healthchecks. -`export_openapi.py` tool to generate openapi.json (for docusaurus documentation) - automation in docusaurus to do.
 
-### Modifié {#changed-23}
+### Changed
 
-- **Système de validation des paramètres** : refactorisé pour fournir des points de terminaison de validation distincts selon les préoccupations
-  - **Paramètres d'agent** : désormais validés séparément via le point de terminaison `/validate-agent-parameters`
-  - **Champs de méthode** : désormais validés séparément via le point de terminaison `/validate-method-fields`
-  - **Architecture claire** : suppression du point de terminaison hérité pour une conception d'API plus ciblée
-  - **Déduplication du code** : suppression du code de validation redondant dans les points de terminaison de démarrage de job
-  - **Séparation plus nette** : la validation de la configuration de l'agent et celle de la saisie du job sont désormais des opérations distinctes
+- **Parameter Validation System**: Refactored to provide separate validation endpoints for different concerns
+  - **Agent Parameters**: Now validated separately through `/validate-agent-parameters` endpoint
+  - **Method Fields**: Now validated separately through `/validate-method-fields` endpoint
+  - **Clean Architecture**: Removed legacy endpoint for cleaner, more focused API design
+  - **Code Deduplication**: Eliminated redundant validation code in job start endpoints
+  - **Clearer Separation**: Agent configuration validation vs. job input validation are now distinct operations
 
-- pytest ne s'exécute plus avec la couverture par défaut (changement dans pyproject.toml)
+- pytest does not run with coverage by default (change in pyproject.toml)
 
-### Résultats des tests unitaires {#unit-tests-results-8}
+### Unit tests results
 
-| Statut     | Nombre |
-| ---------- | ------ |
-| ✅ Réussis | 308    |
-| 🤔 Ignorés | 6      |
+| Status     | Count |
+| ---------- | ----- |
+| ✅ Passed  | 308   |
+| 🤔 Skipped | 6     |
 
 ## [0.9.6]
 
-- Publication publique sur PyPI
-- Correction des workflows GitHub
-- Amélioration de README.md
+- Public release to Pypi
+- Fixed the github workflows
+- Improve README.md
 
 ## [0.9.5]
 
-### Corrigé {#fixed-16}
+### Fixed
 
-- Configuration : `py.typed` manquant dans pyproject
-- Clarification de public_url (registration_host remplacé par public_url)
-- « supervaizer install » renommé en « supervaizer scaffold »
+- Setup : missing `py.typed` in pyproject
+- clarified public_url (replaced registration_host by public_url)
+- changed "supervaizer install" to "supervaizer scaffold"
 
-### Ajouté {#added-25}
+### Added
 
-- `gen_model_docs.py` : outil de génération de documentation - voir l'avertissement
+- `gen_model_docs.py`: tool for documentation generation - see disclaimer
 
-### Résultats des tests unitaires {#unit-tests-results-9}
+### Unit tests results
 
-| Statut     | Nombre |
-| ---------- | ------ |
-| ✅ Réussis | 277    |
-| 🤔 Ignorés | 6      |
+| Status     | Count |
+| ---------- | ----- |
+| ✅ Passed  | 277   |
+| 🤔 Skipped | 6     |
 
 ## [0.9.4]
 
-### Ajouté {#added-26}
+### Added
 
-- CICD : publication, déploiement
-- `gen_model_docs.py` : pour générer la documentation des modèles.
+- CICD : release, deploy
+- `gen_model_docs.py` : to generate the documentation of the models.
 
-### Modifié {#changed-24}
+### Changed
 
-- Déplacement de « example » vers `src/supervaizer`
-- Amélioration et déplacement d'une partie de la documentation vers `docs`
-- Ajout de l'action GitHub `python-package.yml`, déclenchée à chaque poussée / PR de la branche « develop »
+- Moved "example" to `src/supervaizer`
+- Improved and Moved some documentation to `docs`
+- Added `python-package.yml` github action, triggered on push / PR of "develop" branch
 
 ## [0.9.3]
 
-### Ajouté {#added-27}
+### Added
 
-- Persistance des données avec tinyDB
-- Interface d'administration avec fastAdmin
-- Contenu dynamique sur :
-  - La page Serveur
+- Data persistence with tinyDB
+- Admin UI with fastAdmin
+- Dynamic content on:
+  - Server page
   - Agent
   - Jobs
   - Cases
-- Ajout des données persistées à la vérification du statut d'un job.
+- Add persisted data to job status check.
 
-### Modifié {#changed-25}
+### Changed
 
-- Parameter.to_dict : surcharge pour éviter de stocker les secrets.
-- Suppression de Case Nodes
-- Amélioration de la couverture de tests : accounts, admin/routes,
+- Parameter.to_dict : override to avoid storing secrets.
+- Removed Case Nodes
+- Improved test coverage : accounts, admin/routes,
 
-### Résultats des tests unitaires {#unit-tests-results-10}
+### Unit tests results
 
-| Statut     | Nombre |
-| ---------- | ------ |
-| 🤔 Ignorés | 6      |
-| ⚠️ Échoués | 0      |
-| ✅ Réussis | 281    |
+| Status     | Count |
+| ---------- | ----- |
+| 🤔 Skipped | 6     |
+| ⚠️ Failed  | 0     |
+| ✅ Passed  | 281   |
 
-Couverture de tests : [![Test Coverage](https://img.shields.io/badge/Coverage-81%25-brightgreen.svg)](https://github.com/supervaize/supervaizer)
+Test Coverage : [![Test Coverage](https://img.shields.io/badge/Coverage-81%25-brightgreen.svg)](https://github.com/supervaize/supervaizer)
 
-> | Légende des emoji |                        |               |
-> | ----------------- | ---------------------- | ------------- |
-> | 🌅 Modèle         | 🏹 Service             | 👔 Modèles    |
-> | 🐛 Bogue          | 🛣️ Infrastructure/CICD | 🔌 API        |
-> | 💼 Administration | 📖 Documentation       | 📰 Événements |
-> | 🧪 Tests          | 🧑‍🎨 Interface/Style     | 🎼 Contrôleur |
-
-
-*Mis en ligne le 2026-11-06 15:07:19*
+> | Emoji Legend |                        |               |
+> | ------------ | ---------------------- | ------------- |
+> | 🌅 Template  | 🏹 Service             | 👔 Models     |
+> | 🐛 Bug       | 🛣️ Infrastructure/CICD | 🔌 API        |
+> | 💼 Admin     | 📖 Documentation       | 📰 Events     |
+> | 🧪 Tests     | 🧑‍🎨 UI/Style            | 🎼 Controller |

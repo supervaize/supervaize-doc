@@ -5,9 +5,13 @@ displayed_sidebar: supervaizerControllerSidebar
 slug: troubleshooting
 ---
 
+import SkillTip from "@site/src/components/SkillTip";
+
 # Troubleshooting
 
 Common issues and solutions when setting up and running the Supervaizer Controller.
+
+<SkillTip prompt="Studio refuses the registration of my agent. Find out why and fix it." />
 
 ## Server Launch Issues
 ### Studio-registered A2A requires workspace authorization
@@ -96,6 +100,6 @@ export SUPERVAIZE_API_URL=https://app.supervaize.com
 If you're still experiencing issues:
 
 1. Check the [Supervaizer Controller GitHub repository](https://github.com/runwaize/supervaizer) for known issues
-2. Review the [REST API reference](ref/REST_API) for detailed endpoint information
-3. Check the [CLI documentation](ref/CLI) for command-line troubleshooting options
+2. Review the [REST API reference](ref/2025_08_REST_API) for detailed endpoint information
+3. Check the [CLI documentation](ref/2025_08_CLI) for command-line troubleshooting options
 4. Ensure you're using the latest version of the Supervaizer package

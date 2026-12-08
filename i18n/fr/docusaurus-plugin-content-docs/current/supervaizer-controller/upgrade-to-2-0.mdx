@@ -1,0 +1,72 @@
+---
+id: upgrade-to-2-0
+title: Upgrade to 2.0
+sidebar_position: 1
+displayed_sidebar: supervaizerControllerSidebar
+slug: upgrade-to-2-0
+---
+
+La version **2.0.0** de Supervaizer est une **version majeure pour le code source des agents** (API Python et protocole avec Studio). Mettez votre agent à niveau avant d’adopter ce SDK.
+
+## Ce qui a changé
+
+L’API Python publique et le protocole avec Studio n’utilisent plus le préfixe `v2`. L’ancienne pile `AgentMethod` / `POST .../jobs` est supprimée. Les jobs démarrent et s’arrêtent via `POST /a2a`.
+
+| Avant (1.x) | Maintenant (2.0) |
+| --- | --- |
+| `V2ActionRequest`, `build_v2_agent_registration`, `Agent.supervaizer_v2_registration`, `@server.v2_action` / `@server.v2_surface` | `ActionRequest`, `build_agent_registration`, `Agent.registration`, `@server.action` / `@server.surface` |
+| Champ d’enregistrement `supervaizer_v2` | `registration` |
+| Fiche d’agent imbriquée sous `supervaizer.v2` | Objet plat sous `supervaizer` |
+| Événements `supervaizer.v2.job.*` | `supervaizer.job.updated`, `supervaizer.job.refresh_requested` |
+| URL de fiche avec `/v{version}/` | `/.well-known/agents/{slug}_agent.json` uniquement |
+| `AgentMethod` / `methods=` / `POST .../jobs` | `registration` + `POST /a2a` |
+| `endpoints` d’enregistrement annonçant start/stop/custom/validate-method-fields | Contrat contrôleur **1.1** — uniquement les routes montées |
+
+### API supprimées et remplacements
+
+- **`AgentMethod`, `AgentMethods`, `methods=`** — supprimés, pas renommés. Retirez cette pile et déclarez `Agent(registration=...)` avec `@server.action` / `@server.surface`.
+- **`POST .../jobs`** (et routes REST job v1 associées) — démarrez les jobs avec `POST /a2a`, `supervaizer/action.invoke`, action `job.start`.
+- **Start/Stop du workbench** — supprimés en 2.0.0. Inspectez et suivez les jobs en local&nbsp;; démarrez via `POST /a2a`.
+
+## Réécrire les identifiants
+
+```bash
+supervaizer migrate PATH          # diff à blanc
+supervaizer migrate --write PATH  # appliquer
+```
+
+Ou `python -m supervaizer.migrate`. L’outil renomme les symboles préfixés V2 et les littéraux de protocole. Il sort avec un code non nul s’il trouve `AgentMethod` / `methods=` — ces éléments sont supprimés, pas renommés.
+
+Skills pour agents de code&nbsp;:
+
+- [`skills/supervaizer-migrate/`](https://github.com/supervaize/supervaizer/tree/v2.0.0/skills/supervaizer-migrate/)
+- [`skills/supervaizer-integration/`](https://github.com/supervaize/supervaizer/tree/v2.0.0/skills/supervaizer-integration/)
+
+## Vérifier le protocole
+
+- Payload d’enregistrement&nbsp;: `"registration"`, pas `"supervaizer_v2"`
+- Événements job&nbsp;: `supervaizer.job.updated` / `supervaizer.job.refresh_requested`
+- URL de fiche&nbsp;: `/.well-known/agents/{slug}_agent.json`
+- Démarrage de job via `POST /a2a` (`supervaizer/action.invoke`, action `job.start`)
+
+## Compatibilité Studio
+
+| Supervaizer | Studio |
+| --- | --- |
+| **2.0.0** | **Studio 1.23.0** ou version ultérieure |
+| **&lt; 2.0** (1.x) | Toujours pris en charge |
+
+Vous pouvez continuer avec des contrôleurs 1.x sur le Studio actuel, ou passer à 2.0.0 sur Studio ≥ 1.23.0 quand vous le souhaitez.
+
+## Références du contrat
+
+- [Contrat Supervaizer](ref/2026_05_SUPERVAIZER.md)
+- [Protocoles](ref/2026_05_PROTOCOLS.md)
+- [Notes de version](ref/release_notes_v2_0_0.md)
+- [Journal des modifications](ref/CHANGELOG.md)
+
+## Avant de migrer
+
+- Tout agent qui utilise encore `AgentMethod`, `methods=` ou `POST .../jobs` ne pourra pas démarrer de jobs en 2.0 tant qu’il n’utilise pas `registration` + `/a2a`.
+- L’enregistrement n’annonce plus les endpoints REST job supprimés.
+- Relancez les tests après `supervaizer migrate --write` et corrigez chaque message `REMOVED`.

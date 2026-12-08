@@ -241,4 +241,4 @@ Ces pièges complètent la page [Dépannage](/docs/supervaizer-controller/troubl
 - **Rendre l'agent configurable** depuis Studio, sans toucher au code, avec des ressources (tableaux de réglages). Voir [Ressources partagées](/docs/supervaizer-controller/resources).
 - Pour aller plus loin : [Construire votre contrôleur](/docs/supervaizer-controller/controller-setup).
 
-*Écrit pour Supervaizer 1.11.1, avec les libellés de Studio de novembre 2026. Si le fichier créé par `supervaizer scaffold` ou un bouton porte un autre nom, cherchez son équivalent.*
+*Écrit pour Supervaizer 2.0.0, avec les libellés de Studio de décembre 2026. Si le fichier créé par `supervaizer scaffold` ou un bouton porte un autre nom, cherchez son équivalent.*

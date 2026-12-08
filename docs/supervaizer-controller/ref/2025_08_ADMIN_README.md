@@ -3,7 +3,15 @@
 > **Created:** 2025-08-05
 > **Updated:** 2026-10-11
 
+:::warning
+
+This page covers the 1.x API. 1.x is still supported. For 2.0, see [Upgrade to 2.0](/docs/supervaizer-controller/upgrade-to-2-0).
+
+:::
+
 A web UI mounted at `/manage` for inspecting Jobs and Cases, watching server and agent status, and exercising agents through a per-agent workbench. Built with FastAPI, Jinja templates, TinyDB, and HTMX/Alpine/Tailwind loaded from CDNs.
+
+In Supervaizer 2.0.0, workbench **Start/Stop** controls are removed. Inspect and follow jobs locally; start jobs with `POST /a2a`.
 
 ## Enabling
 

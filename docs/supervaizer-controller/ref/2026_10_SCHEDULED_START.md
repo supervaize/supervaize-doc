@@ -47,6 +47,3 @@ A manual start can still arrive while a scheduled job is running. Studio stops a
 - Round-trip test: `scheduled_start=True` serializes `true`.
 - Round-trip test: `scheduled_start=False` still omits the key.
 - Add the field to the v2 protocol doc only once the serializer emits it.
-
-
-*Uploaded on 2026-11-06 15:07:19*

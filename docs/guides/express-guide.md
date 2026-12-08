@@ -241,4 +241,4 @@ These pitfalls complement the [Troubleshooting](/docs/supervaizer-controller/tro
 - **Make the agent configurable** from Studio without touching the code, with resources (settings tables). See [Shared Resources](/docs/supervaizer-controller/resources).
 - To go further: [Build Your Controller](/docs/supervaizer-controller/controller-setup).
 
-*Written for Supervaizer 1.11.1, with Studio labels as of November 2026. If the file created by `supervaizer scaffold` or a button has another name, look for its equivalent.*
+*Written for Supervaizer 2.0.0, with Studio labels as of December 2026. If the file created by `supervaizer scaffold` or a button has another name, look for its equivalent.*

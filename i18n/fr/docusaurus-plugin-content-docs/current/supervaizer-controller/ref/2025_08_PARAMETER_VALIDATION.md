@@ -1,32 +1,38 @@
-# Validation des paramètres (méthodes v1) {#parameter-validation-v1-methods}
+# Parameter Validation (v1 methods)
 
-> **Créé le :** 2025-08-12
-> **Mis à jour le :** 2026-09-25
+> **Created:** 2025-08-12
+> **Updated:** 2026-09-25
 
-> **Hérité.** Ces endpoints valident à la demande les champs `AgentMethod` v1 et les valeurs `Parameter` des agents. Les agents Supervaizer v2 valident plutôt dans leur surface `job.start` et dans les gestionnaires d'actions (voir [2026_05_SUPERVAIZER.md](2026_05_SUPERVAIZER.md)).
+:::warning
 
-## Deux types de paramètres {#two-parameter-kinds}
+Cette page décrit l'API 1.x. La branche 1.x reste prise en charge. Pour la 2.0, voir [Upgrade to 2.0](/docs/supervaizer-controller/upgrade-to-2-0).
 
-| Type | Classe | Types de valeurs | Endpoint |
+:::
+
+These endpoints validate v1 `AgentMethod` fields and agent `Parameter` values on request. Supervaizer 2.0 agents validate inside their `job.start` surface and action handlers instead (see [2026_05_SUPERVAIZER.md](2026_05_SUPERVAIZER.md)).
+
+## Two Parameter Kinds
+
+| Kind | Class | Types | Endpoint |
 | --- | --- | --- | --- |
-| Paramètres d'agent (secrets, clés d'API, URL) | `Parameter` via `ParametersSetup` | toujours des chaînes | `validate-agent-parameters` |
-| Champs du job (entrées de la méthode) | `AgentMethod.fields` | `str`, `int`, `bool`, `list`, `dict`, `float` | `validate-method-fields` |
+| Agent parameters (secrets, API keys, URLs) | `Parameter` via `ParametersSetup` | always strings | `validate-agent-parameters` |
+| Job fields (method inputs) | `AgentMethod.fields` | `str`, `int`, `bool`, `list`, `dict`, `float` | `validate-method-fields` |
 
-## Endpoints {#endpoints}
+## Endpoints
 
-Les deux sont des `POST /api/supervaizer/agents/{agent_slug}/...`, exigent `X-API-Key` avec le droit d'écriture, et n'existent que si le serveur a un `supervisor_account` ou fonctionne en mode local. Ils renvoient toujours HTTP 200 ; c'est l'indicateur `valid` qui porte le résultat. Le démarrage d'un job (`POST .../jobs`) ne valide **pas** : appelez donc d'abord ces endpoints si vous voulez un retour anticipé.
+Both are `POST /api/supervaizer/agents/{agent_slug}/...`, require `X-API-Key` with write scope, and exist only when the server has a `supervisor_account` or runs in local mode. They always return HTTP 200; the `valid` flag carries the result. Job start (`POST .../jobs`) does **not** validate, so call these first if you want early feedback.
 
-### `validate-agent-parameters` {#validate-agent-parameters}
+### `validate-agent-parameters`
 
-Requête :
+Request:
 
 ```json
 { "encrypted_agent_parameters": "<encrypted string>" }
 ```
 
-La charge utile déchiffrée canonique est la liste que Studio envoie et que le démarrage d'un job (`POST .../jobs`) consomme : `[{ "name": "PARAM_NAME", "value": "..." }, ...]`. Les clés supplémentaires de chaque élément (`description`, `is_secret`, ...) sont ignorées. Envoyez la même chaîne chiffrée aux deux endpoints. Un paramètre obligatoire dont la valeur est `null` est considéré comme manquant. La forme objet `{ "PARAM_NAME": "value" }` reste acceptée ici, mais le démarrage d'un job la rejette.
+The canonical decrypted payload is the list that Studio sends and job start (`POST .../jobs`) consumes: `[{ "name": "PARAM_NAME", "value": "..." }, ...]`. Extra keys on each item (`description`, `is_secret`, ...) are ignored. Send the same encrypted string to both endpoints. A required parameter with a `null` value counts as missing. The object form `{ "PARAM_NAME": "value" }` is still accepted here, but job start rejects it.
 
-Réponse :
+Response:
 
 ```json
 {
@@ -43,11 +49,11 @@ Réponse :
 }
 ```
 
-Autres issues : un agent sans `parameters_setup` renvoie `valid: true` (« Agent has no parameter setup defined ») ; un échec de déchiffrement renvoie `valid: false` ; un élément de liste sans `name` de type chaîne ou sans `value`, ou une charge utile qui n'est ni une liste ni un objet, renvoie `valid: false` ; l'absence de `encrypted_agent_parameters` valide un objet vide.
+Other outcomes: an agent without `parameters_setup` returns `valid: true` ("Agent has no parameter setup defined"); a decryption failure returns `valid: false`; a list item without a string `name` and a `value`, or a payload that is neither a list nor an object, returns `valid: false`; a missing `encrypted_agent_parameters` validates an empty object.
 
-### `validate-method-fields` {#validate-method-fields}
+### `validate-method-fields`
 
-Requête (`method_name` vaut `job_start` par défaut) :
+Request (`method_name` defaults to `job_start`):
 
 ```json
 {
@@ -56,7 +62,7 @@ Requête (`method_name` vaut `job_start` par défaut) :
 }
 ```
 
-Réponse :
+Response:
 
 ```json
 {
@@ -73,16 +79,13 @@ Réponse :
 }
 ```
 
-Les contrôles de type couvrent les types Python simples listés plus haut. Les champs déclarés avec une étiquette de type sous forme de chaîne (`"str"`) ou un type générique (`list[str]`) ne sont pas contrôlés, et `True` passe un contrôle `int`. Les noms de champs inconnus et les noms de méthodes inconnus (« Method 'X' not found », « Agent has no methods defined ») sont signalés comme des erreurs.
+Type checks cover the bare Python types listed above. Fields declared with a string type label (`"str"`) or a generic (`list[str]`) are not type-checked, and `True` passes an `int` check. Unknown field names and unknown method names ("Method 'X' not found", "Agent has no methods defined") are reported as errors.
 
-## Utilisation par programmation {#programmatic-use}
+## Programmatic Use
 
 ```python
 agent.parameters_setup.validate_parameters({"API_KEY": "..."})
 method.validate_method_fields({"company_name": "Google"})
 ```
 
-Les deux renvoient la même structure `valid` / `errors` / `invalid_*` que les endpoints.
-
-
-*Uploaded on 2026-11-06 15:07:19*
+Both return the same `valid` / `errors` / `invalid_*` structure as the endpoints.

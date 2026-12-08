@@ -1,31 +1,49 @@
 # Supervaizer
 
 > **Created:** 2024-12-28
-> **Updated:** 2026-10-11
+> **Updated:** 2026-12-08
 
-Supervaizer is the Python controller SDK for exposing AI agents to Supervaize Studio through the Supervaizer v2 operation contract.
+Supervaizer is the Python controller SDK for exposing AI agents to Supervaize Studio through the Supervaizer operation contract (Jobs, Cases, Steps, Resources, Surfaces, Actions).
 
-Supervaizer v2 is layered on:
+It is layered on:
 
 - [A2A](https://a2a-protocol.org/) for discovery, Agent Cards, JSON-RPC controller calls, and SSE events
 - [A2UI](https://a2ui.org/) for agent-authored UI surface documents rendered by Studio
-- Supervaizer v2 semantics for Jobs, Cases, Steps, Resources, Datasets, Surfaces, Actions, Artifacts, and `job.sync` convergence
+- Supervaizer semantics for Jobs, Cases, Steps, Resources, Datasets, Surfaces, Actions, Artifacts, and `job.sync` convergence
 
 Supervaizer does not contain agent business logic. Agents declare their resources, surfaces, actions, and artifacts; Studio consumes that declaration as a generic operations UI.
 
-> **Beta:** Supervaizer v2 is under active development. Protocol versions are pinned in the registration contract and incompatible versions should fail explicitly.
+> **Beta:** The operation contract is under active development. Protocol versions are pinned in the registration contract and incompatible versions should fail explicitly.
+
+## Breaking changes (2.0)
+
+**2.0 removes the V2-prefixed Python API and wire keys** in this SDK (`AgentMethod` / `POST .../jobs` included). Upgrade your agent source when you adopt 2.0. You do not control Studio deployment.
+
+| Supervaizer | Studio |
+| --- | --- |
+| **2.0.0** | Supported on **Studio 1.23.0+** |
+| **&lt; 2.0** (1.x) | Still supported; **not** deprecated in the next Studio release after 1.23.0 |
+
+See [Upgrade to 2.0](/docs/supervaizer-controller/upgrade-to-2-0) for the rename table, removed APIs, and `supervaizer migrate`.
+
+**Required upgrade path** (when you choose 2.0)
+
+1. `supervaizer migrate PATH` (dry-run) then `supervaizer migrate --write PATH` — rewrite identifiers; delete any reported `AgentMethod` / `methods=` usage.
+2. Coding-agent skills: [supervaizer-migrate](https://github.com/supervaize/supervaizer/tree/v2.0.0/skills/supervaizer-migrate/) (existing agents) and [supervaizer-integration](https://github.com/supervaize/supervaizer/tree/v2.0.0/skills/supervaizer-integration/) (new or incomplete integrations).
+3. Contract docs: [Upgrade to 2.0](/docs/supervaizer-controller/upgrade-to-2-0), [2.0.0 release notes](release_notes_v2_0_0.md), [Supervaizer concepts](2026_05_SUPERVAIZER.md), [Protocols](2026_05_PROTOCOLS.md), [CHANGELOG](CHANGELOG.md), public guides at [docs.runwaize.com](https://docs.runwaize.com/docs/supervaizer-controller/), example [supervaize_hello_world](https://github.com/supervaize/supervaize_hello_world).
 
 ## Start Here
 
 - [Product feature map](https://github.com/supervaize/supervaizer/blob/main/docs/product/feature-map.md) — workflows, routes, and the pytest that covers each one
-- [Supervaizer v2 concepts](2026_05_SUPERVAIZER.md)
-- [Protocols: A2A, A2UI, AG-UI, and Supervaizer v2](2026_05_PROTOCOLS.md)
+- [Supervaizer concepts](2026_05_SUPERVAIZER.md)
+- [Protocols: A2A, A2UI, AG-UI, and Supervaizer](2026_05_PROTOCOLS.md)
 - [CLI reference](2025_08_CLI.md)
 - [API surfaces and authentication](2025_08_REST_API.md)
 - [Admin interface and workbench](2025_08_ADMIN_README.md)
 - [Hello World example repository](https://github.com/supervaize/supervaize_hello_world)
 - [Built-in local Hello World agent](https://github.com/supervaize/supervaizer/blob/main/src/supervaizer/examples/hello_world_agent.py)
-- [Supervaizer integration skill](https://github.com/supervaize/supervaizer/tree/main/skills/supervaizer-integration) — lets a coding agent (Claude Code, Cursor, Codex) integrate an existing Python agent step by step
+- [Supervaizer integration skill](https://github.com/supervaize/supervaizer/tree/v2.0.0/skills/supervaizer-integration/) — coding agent integrates an existing Python agent step by step
+- [Supervaizer migrate skill](https://github.com/supervaize/supervaizer/tree/v2.0.0/skills/supervaizer-migrate/) — upgrade pre-2.0 V2-prefixed agent source
 - Studio guides: [Job Configurator (Configure screen)](https://docs.runwaize.com/docs/supervaizer-controller/job-configurator), [Job and mission analytics](https://docs.runwaize.com/docs/supervaizer-controller/job-analytics)
 
 ## Quick Start
@@ -42,9 +60,9 @@ For local development from this repository:
 just install-dev   # uv sync --extra dev
 ```
 
-### 2. Run The Built-In V2 Hello World Agent
+### 2. Run The Built-In Hello World Agent
 
-The fastest way to see the v2 controller is local mode:
+The fastest way to see the controller is local mode:
 
 ```bash
 supervaizer start --local
@@ -52,7 +70,7 @@ supervaizer start --local
 
 Local mode runs the agents from your `supervaizer_control.py` plus the built-in Hello World agent (disable it with `SUPERVAIZER_DISABLE_HELLO_WORLD=true`); with no control file it starts Hello World alone. Hello World declares:
 
-- a v2 Agent Card
+- an A2A Agent Card
 - `job.start` and `case.step.awaiting` A2UI surfaces
 - `job.start`, `job.start.preview`, `job.sync`, and `step.awaiting.submit` actions
 - one generated resource action, `resource.hello_messages.list`
@@ -80,16 +98,16 @@ Open these endpoints:
 | `http://127.0.0.1:8000/.well-known/agents.json` | A2A discovery | public |
 | `http://127.0.0.1:8000/.well-known/health` | Controller health | public |
 | `POST http://127.0.0.1:8000/a2a` | A2A JSON-RPC controller endpoint | `X-API-Key` (write scope); workspace token outside local mode |
-| `GET http://127.0.0.1:8000/a2a/events` | SSE stream for v2 effects | `X-API-Key` (read scope) |
+| `GET http://127.0.0.1:8000/a2a/events` | SSE stream for controller effects | `X-API-Key` (read scope) |
 | `http://127.0.0.1:8000/manage` | Admin interface and agent workbench | Tailscale IP, or loopback in local mode |
 
 ### 3. Inspect The Hello World Example
 
-The built-in agent is the v2 reference implementation:
+The built-in agent is the reference implementation:
 
-- Local built-in implementation: [src/supervaizer/examples/hello_world_agent.py](https://github.com/supervaize/supervaizer/blob/main/src/supervaizer/examples/hello_world_agent.py)
-- Local server registration: [src/supervaizer/examples/local_server.py](https://github.com/supervaize/supervaizer/blob/main/src/supervaizer/examples/local_server.py)
-- Public repository: [supervaize/supervaize_hello_world](https://github.com/supervaize/supervaize_hello_world). It shows the standalone project layout but still uses the v1 `AgentMethodField` style; model new agents on the built-in v2 agent instead.
+- Local built-in implementation: [hello_world_agent.py](https://github.com/supervaize/supervaizer/blob/main/src/supervaizer/examples/hello_world_agent.py)
+- Local server registration: [local_server.py](https://github.com/supervaize/supervaizer/blob/main/src/supervaizer/examples/local_server.py)
+- Public repository: [supervaize/supervaize_hello_world](https://github.com/supervaize/supervaize_hello_world). It shows the standalone project layout and the registration + action/surface contract.
 
 Run the standalone example:
 
@@ -102,9 +120,9 @@ uv pip install -e .
 supervaizer start
 ```
 
-### 4. Add A V2 Controller To Your Agent
+### 4. Add A Controller To Your Agent
 
-Run `supervaizer scaffold` to create `supervaizer_control.py`, or write the file yourself. It is a complete v2 agent: one registration, one surface, and one action. The scaffolded file also builds a Studio `Account` from the environment; local mode ignores it.
+Run `supervaizer scaffold` to create `supervaizer_control.py`, or write the file yourself. It is a complete agent: one registration, one surface, and one action. The scaffolded file also builds a Studio `Account` from the environment; local mode ignores it.
 
 ```python
 from typing import Any
@@ -120,7 +138,7 @@ from supervaizer import (
 agent = Agent(
     name="My Agent",
     version="0.1.0",
-    description="My Supervaizer v2 agent.",
+    description="My Supervaizer agent.",
     registration=build_agent_registration(
         agent_slug="my-agent",  # must equal Agent.slug, the slugified name
         display_name="My Agent",
@@ -133,7 +151,7 @@ agent = Agent(
 server = Server(agents=[agent])
 
 
-@server.v2_surface("job.start", agent_slug=agent.slug)
+@server.surface("job.start", agent_slug=agent.slug)
 def job_start_form(request: SurfaceRequest) -> dict[str, Any]:
     return {
         "surface": request.surface,
@@ -148,7 +166,7 @@ def job_start_form(request: SurfaceRequest) -> dict[str, Any]:
     }
 
 
-@server.v2_action("job.start", agent_slug=agent.slug)
+@server.action("job.start", agent_slug=agent.slug)
 def start_job(request: ActionRequest) -> dict[str, Any]:
     job_id = request.job_id or "local-job"
     return {
@@ -196,23 +214,24 @@ curl -s http://127.0.0.1:8000/a2a \
 | Part | Role |
 | --- | --- |
 | `build_agent_registration` | Declares the `surfaces` Studio can show and the `actions` Studio can call. |
-| `@server.v2_surface` | Returns the A2UI document for one declared surface. |
-| `@server.v2_action` | Runs one declared action. Returns `effects` and an optional `job_state` snapshot. |
+| `@server.surface` | Returns the A2UI document for one declared surface. |
+| `@server.action` | Runs one declared action. Returns `effects` and an optional `job_state` snapshot. |
 
 Rules that prevent the usual first errors:
 
 - `agent_slug` in the registration must equal `Agent.slug` (the slugified `name`). A mismatch fails at `Agent` creation.
 - Register one handler for each declared action and each surface you serve. A missing action handler answers JSON-RPC error `-32010`; a missing surface handler answers `-32011`.
 - Pass `agent_slug` to each handler decorator. Local mode adds the built-in Hello World agent, so the server holds two agents and cannot infer the slug.
-- A bare action id defaults to `mutating=True, scope="job"`. Declare a read-only action with `V2ActionDefinition(id=..., mutating=False, scope=...)`.
+- A bare action id defaults to `mutating=True, scope="job"`. Declare a read-only action with `ActionDefinition(id=..., mutating=False, scope=...)`.
 
 Add these when you need them:
 
 - Status convergence: declare `job_policy={"sync": {"action": "job.sync"}}` and register a `job.sync` handler.
+- Live job progress: Studio does not poll. Return `status="in_progress"` from `job.start`, create the case at once with one `in_progress` step, then call `await account.push_job_update(job_id, job=..., cases=[...])` at each phase. Send `awaiting` when a human must act. `stopped` means "not started". `account.request_job_refresh(job_id)` asks Studio to call `job.sync`. See [Job Progress Events](2026_05_SUPERVAIZER.md#job-progress-events).
 - Human review: return a step with `status="awaiting"` and an `awaiting` object. Declare the `case.step.awaiting` surface and the `step.awaiting.submit` action.
 - Business objects: declare `resources=[...]`. The SDK derives the `resource.<id>.<operation>` actions; you register their handlers.
 
-The built-in [Hello World agent](https://github.com/supervaize/supervaizer/blob/main/src/supervaizer/examples/hello_world_agent.py) shows all three. [Supervaizer v2 concepts](2026_05_SUPERVAIZER.md) holds the full model.
+The built-in [Hello World agent](https://github.com/supervaize/supervaizer/blob/main/src/supervaizer/examples/hello_world_agent.py) shows all three. [Supervaizer concepts](2026_05_SUPERVAIZER.md) holds the full model.
 
 ### 5. Connect To Studio
 
@@ -231,7 +250,7 @@ export SUPERVAIZER_WORKSPACE_AUTH_ISSUER=https://studio.supervaize.com
 export SUPERVAIZER_WORKSPACE_AUTH_JWKS_URL=https://app.supervaize.com/w/your-workspace-slug/api/v1/workspace-agent-grants/jwks/  # or SUPERVAIZER_WORKSPACE_AUTH_PUBLIC_KEY=<PEM>
 ```
 
-The short way: `supervaizer login` opens an approval page in your browser, where you sign in or sign up, and then writes the Studio variables to `.env`. Start with `supervaizer start --env-file .env`. The start log shows the Studio page of each agent. See [docs/2025_08_CLI.md](2025_08_CLI.md#login).
+The short way: `supervaizer login` opens an approval page in your browser, where you sign in or sign up, and then writes the Studio variables to `.env`. Start with `supervaizer start --env-file .env`. The start log shows the Studio page of each agent. See [CLI login](2025_08_CLI.md#login).
 
 The manual way: copy the generated workspace values from Studio's **Developer → Environment variables** section. `SUPERVAIZE_WORKSPACE_ID` must be the workspace slug shown there; the API key's user must belong to that workspace and retain Developer access. A mismatch can make `SERVER_REGISTER` return HTTP 403. The issuer must match Studio's token issuer. The JWKS URL is public and supplies the signing key. Workspace authorization is separate from `SUPERVAIZE_API_KEY` and `SUPERVAIZER_API_KEY`.
 
@@ -250,9 +269,9 @@ account = Account(
 server = Server(agents=[agent], supervisor_account=account)
 ```
 
-To bill workspaces for the agent's work, declare `Agent(billing_catalog=[...])` and push records with `account.report_consumption(...)`; see [docs/2026_10_BILLABLE_CONSUMPTION.md](2026_10_BILLABLE_CONSUMPTION.md).
+To bill workspaces for the agent's work, declare `Agent(billing_catalog=[...])` and push records with `account.report_consumption(...)`; see [Billable consumption](2026_10_BILLABLE_CONSUMPTION.md).
 
-Without the three `SUPERVAIZER_WORKSPACE_AUTH_*` variables, a Studio-registered controller refuses to launch (`Studio-registered Supervaizer v2 A2A requires workspace authorization`). Local mode does not need them. See [docs/2026_05_WORKSPACE_AGENT_GRANTS.md](2026_05_WORKSPACE_AGENT_GRANTS.md).
+Without the three `SUPERVAIZER_WORKSPACE_AUTH_*` variables, a Studio-registered controller refuses to launch (`Studio-registered Supervaizer v2 A2A requires workspace authorization`). Local mode does not need them. See [Workspace agent grants](2026_05_WORKSPACE_AGENT_GRANTS.md).
 
 Then start the controller:
 
@@ -260,9 +279,9 @@ Then start the controller:
 supervaizer start
 ```
 
-Studio registration remains the trust bootstrap. It owns server identity, public key exchange, and encrypted payload handling. The A2A Agent Card advertises the v2 operational contract after Studio knows the controller.
+Studio registration remains the trust bootstrap. It owns server identity, public key exchange, and encrypted payload handling. The A2A Agent Card advertises the operational contract after Studio knows the controller.
 
-## V2 Concepts
+## Concepts
 
 | Concept | Meaning |
 | --- | --- |
@@ -276,7 +295,7 @@ Studio registration remains the trust bootstrap. It owns server identity, public
 
 Failure is a status, not a step kind. Human review is `status="awaiting"` plus an `awaiting` object. Dynamic UI behavior is A2UI local logic or a typed action call, never a callback.
 
-The full model, the standard surface and action ids, and the protocol split are in [docs/2026_05_SUPERVAIZER.md](2026_05_SUPERVAIZER.md) and [docs/2026_05_PROTOCOLS.md](2026_05_PROTOCOLS.md).
+The full model, the standard surface and action ids, and the protocol split are in [Supervaizer concepts](2026_05_SUPERVAIZER.md) and [Protocols](2026_05_PROTOCOLS.md).
 
 ## CLI
 
@@ -288,7 +307,7 @@ supervaizer start --local
 supervaizer start --host 0.0.0.0 --port 8000
 ```
 
-See [docs/2025_08_CLI.md](2025_08_CLI.md) for the full CLI reference and environment variables.
+See [CLI reference](2025_08_CLI.md) for the full CLI reference and environment variables.
 
 ## Deployment
 
@@ -313,18 +332,18 @@ Cloud Run services start private, and the runtime service account needs access t
 See:
 
 - [Cloud deployment RFC](https://github.com/supervaize/supervaizer/blob/main/docs/rfc/2025_10_001-cloud-deployment-cli.md)
-- [Local Docker testing guide](2025_10_LOCAL_TESTING.md)
+- [Local Docker testing guide](https://github.com/supervaize/supervaizer/blob/main/docs/2025_10_LOCAL_TESTING.md)
 
 ## Admin Interface
 
-The admin interface and agent workbench are mounted at `/manage` (`admin_interface=True`, the default). Access is restricted to Tailscale addresses (`100.64.0.0/10`), plus loopback in local mode; no API key is used. The workbench starts v1 jobs only; a v2-only agent is operated through `POST /a2a`. See [docs/2025_08_ADMIN_README.md](2025_08_ADMIN_README.md).
+The admin interface and agent workbench are mounted at `/manage` (`admin_interface=True`, the default). Access is restricted to Tailscale addresses (`100.64.0.0/10`), plus loopback in local mode; no API key is used. Start jobs with `POST /a2a`; the workbench follows jobs and scheduled steps, it does not start them. See [Admin interface](2025_08_ADMIN_README.md).
 
 ## Development
 
 Run tests and checks:
 
 ```bash
-just test        # pytest, no coverage
+just test        # pytest, parallel, no coverage
 just precommit   # ruff check, ruff format, mypy, hooks
 ```
 
@@ -336,7 +355,4 @@ Please see [CONTRIBUTING.md](CONTRIBUTING.md) for contribution details.
 
 ## License
 
-This project is licensed under the [Mozilla Public License 2.0](LICENSE.md).
-
-
-*Uploaded on 2026-11-06 15:07:19*
+This project is licensed under the [Mozilla Public License 2.0](https://github.com/supervaize/supervaizer/blob/main/LICENSE).

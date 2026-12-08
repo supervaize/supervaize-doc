@@ -294,18 +294,18 @@ Pour connecter le contrôleur à votre espace de travail, définissez les identi
 Studio peut configurer un job dans un panneau de discussion. Votre agent décrit la configuration sous forme de plan. L'opérateur remplit les étapes, lit l'estimation de coût et confirme. Studio appelle alors `job.start`.
 
 ```python
-from supervaizer import CostEstimate, SetupFieldDefinition, SetupPlan, SetupStep
+from supervaizer import V2CostEstimate, V2SetupFieldDefinition, V2SetupPlan, V2SetupStep
 
-plan = SetupPlan(
+plan = V2SetupPlan(
     steps=[
-        SetupStep(
+        V2SetupStep(
             id="scope",
             title="Scope",
-            fields=[SetupFieldDefinition(id="goal", label="Goal", type="text", multiline=True, required=True)],
+            fields=[V2SetupFieldDefinition(id="goal", label="Goal", type="text", multiline=True, required=True)],
             help_actions=["goal.suggest"],
         )
     ],
-    cost_estimate=CostEstimate(status="estimated", unit="USD", min=1, max=3, basis="for 10 sources"),
+    cost_estimate=V2CostEstimate(status="estimated", unit="USD", min=1, max=3, basis="for 10 sources"),
 )
 
 registration = build_agent_registration(
@@ -343,5 +343,5 @@ Le contrat complet se trouve dans [Guided setup contract](supervaizer-controller
 
 ## Référence {#reference}
 
-- [Guide Supervaizer](https://github.com/supervaize/supervaizer/blob/main/docs/2026_05_SUPERVAIZER.md) : le contrat complet.
+- [Guide Supervaizer v2](https://github.com/supervaize/supervaizer/blob/main/docs/2026_05_SUPERVAIZER_v2.md) : le contrat complet.
 - [Hello World](https://github.com/supervaize/supervaize_hello_world) : un agent fonctionnel avec toutes les fonctionnalités de ces guides, et ses tests.

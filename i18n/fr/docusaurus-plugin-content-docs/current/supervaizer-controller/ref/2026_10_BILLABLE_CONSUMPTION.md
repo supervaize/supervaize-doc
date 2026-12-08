@@ -1,24 +1,24 @@
-# Consommation facturable {#billable-consumption}
+# Billable consumption
 
-> **Créé le :** 2026-10-30
-> **Statut :** implémenté dans Supervaizer (livré dans la 1.10).
-> **Équivalent côté Studio :** `studio/Documentation/specifications/workspace_credits_billing.md`, section « Agent billable consumption (Phase 3) »
+> **Created:** 2026-10-30
+> **Status:** Implemented in Supervaizer (ships in 1.10).
+> **Studio counterpart:** `studio/Documentation/specifications/workspace_credits_billing.md`, section "Agent billable consumption (Phase 3)"
 
-Un agent peut facturer le travail qu'il effectue pour un espace de travail. Il déclare ses SKU à l'enregistrement et envoie des enregistrements de consommation à Studio. Studio fixe le prix de chaque SKU, impute les enregistrements acceptés sur les crédits de l'espace de travail, et crédite les gains du propriétaire de l'agent. Les deux parties sont facultatives. Un agent qui ne déclare aucun catalogue et ne remonte rien s'enregistre octet pour octet comme avant.
+An agent can bill the work it does for a workspace. It declares its SKUs at registration and pushes consumption records to Studio. Studio prices each SKU, books accepted records against the workspace's credits, and credits the agent owner's earnings. Both parts are optional. An agent that declares no catalog and reports nothing registers byte-for-byte as before.
 
-Le SDK reste générique : il transporte des SKU, des unités et des quantités. L'agent possède son vocabulaire (par exemple `interview_minute`), et Studio possède les prix, les autorisations et le registre comptable.
+The SDK stays generic: it carries SKUs, units and quantities. The agent owns its vocabulary (for example `interview_minute`), and Studio owns prices, grants and the ledger.
 
-## Catalogue de facturation {#billing-catalog}
+## Billing catalog
 
-`Agent(billing_catalog=[...])` accepte des objets `BillingCatalogItem` ou des dictionnaires. La liste voyage dans la clé `billing_catalog` de la charge utile d'enregistrement de l'agent (`AgentRegistrationContract.billing_catalog`). La clé est omise quand l'argument vaut `None`. Une liste vide est envoyée sous la forme `[]`.
+`Agent(billing_catalog=[...])` takes `BillingCatalogItem` objects or dicts. The list travels as the `billing_catalog` key of the agent registration payload (`AgentRegistrationContract.billing_catalog`). The key is omitted when the argument is `None`. An empty list is sent as `[]`.
 
-| Champ | Type | Règle |
+| Field | Type | Rule |
 | --- | --- | --- |
-| `sku` | `str` | 1 à 64 caractères, `^[a-z0-9_]+$`, unique dans le catalogue |
-| `unit` | `str` | 1 à 32 caractères, par exemple `minute` ou `token` |
-| `description` | `str` | 255 caractères au plus, `""` par défaut |
+| `sku` | `str` | 1 to 64 characters, `^[a-z0-9_]+$`, unique within the catalog |
+| `unit` | `str` | 1 to 32 characters, for example `minute` or `token` |
+| `description` | `str` | at most 255 characters, defaults to `""` |
 
-Le catalogue ne contient aucun prix. L'espace de travail propriétaire définit un prix par défaut pour chaque SKU sur la page de l'agent, et peut définir un prix spécifique pour chaque espace de travail invité. Studio écarte un catalogue invalide avec un journal de débogage et ne fait jamais échouer l'enregistrement pour cette raison.
+The catalog carries no prices. The owner workspace sets a default price per SKU on the agent page, and may set an override per guest workspace. Studio drops an invalid catalog with a debug log and never fails the registration for it.
 
 ```python
 from supervaizer import Agent, BillingCatalogItem
@@ -40,9 +40,9 @@ agent = Agent(
 )
 ```
 
-L'exemple Hello World intégré définit un catalogue d'un seul SKU, `HELLO_WORLD_BILLING_CATALOG`, dans `src/supervaizer/examples/hello_world_agent.py`.
+The built-in Hello World example defines a one-SKU catalog, `HELLO_WORLD_BILLING_CATALOG`, in `src/supervaizer/examples/hello_world_agent.py`.
 
-## Remonter la consommation {#report-consumption}
+## Report consumption
 
 ```python
 from datetime import UTC, datetime
@@ -67,67 +67,64 @@ receipts = account.report_consumption_sync(
 )
 ```
 
-`Account.report_consumption(records, *, agent_slug, workspace_id=None)` est la forme asynchrone ; `report_consumption_sync` prend les mêmes arguments. Les deux utilisent les clients HTTP partagés de `send_event`.
+`Account.report_consumption(records, *, agent_slug, workspace_id=None)` is the async form; `report_consumption_sync` has the same arguments. Both use the shared HTTP clients of `send_event`.
 
-- Requête : `POST {api_url}/w/{workspace_id}/api/v1/billing/consumption/` avec `Authorization: Api-Key <key>` et `workspace: <workspace_id>`. `workspace_id` est l'espace de travail qui exécute les jobs du lot : l'espace de travail invité, ou l'espace de travail propriétaire pour ses propres jobs. Il vaut par défaut l'espace de travail du compte. Le SDK donne à l'en-tête `workspace` la même valeur que celle de l'URL. Un `workspace_id` vide lève `ValueError`.
-- Corps : `{"agent_slug": "<slug>", "records": [...]}` avec 1 à 200 enregistrements (`ConsumptionReport`). Le SDK valide le lot avant de l'envoyer, y compris en mode local.
-- Réponse : `200 {"results": [...]}`, un `ConsumptionReceipt` par enregistrement, dans l'ordre d'envoi. Les méthodes renvoient cette liste. Une réponse dont le nombre ou l'ordre des valeurs `idempotency_key` diffère lève `ValueError`.
+- Request: `POST {api_url}/w/{workspace_id}/api/v1/billing/consumption/` with `Authorization: Api-Key <key>` and `workspace: <workspace_id>`. `workspace_id` is the workspace that runs the jobs in the batch: the guest workspace, or the owner workspace for its own jobs. It defaults to the account's workspace. The SDK sets the `workspace` header to the same value as the URL. A blank `workspace_id` raises `ValueError`.
+- Body: `{"agent_slug": "<slug>", "records": [...]}` with 1 to 200 records (`ConsumptionReport`). The SDK validates the batch before it sends it, also in local mode.
+- Response: `200 {"results": [...]}`, one `ConsumptionReceipt` per record, in the order sent. The methods return that list. A response with a different count or order of `idempotency_key` values raises `ValueError`.
 
-### Champs d'un enregistrement (`BillableConsumption`) {#record-fields-billableconsumption}
+### Record fields (`BillableConsumption`)
 
-Les limites correspondent à celles du sérialiseur de Studio. Le SDK refuse un enregistrement hors limites dès sa construction : un seul enregistrement erroné ne transforme donc pas tout le lot en `400`.
+The limits match Studio's serializer. The SDK refuses an out-of-range record when you build it, so one bad record does not turn the whole batch into a `400`.
 
-| Champ | Type | Règle |
+| Field | Type | Rule |
 | --- | --- | --- |
-| `sku` | `str` | un SKU du catalogue de l'agent, même motif que le catalogue |
-| `quantity` | `Decimal` | supérieur à 0, fini, 18 chiffres au plus dont 6 décimales (les zéros de fin comptent, donc `1.5000000` est refusé) ; envoyé sous forme de chaîne décimale comme `"12.50"` |
-| `unit` | `str` | 1 à 32 caractères |
-| `job_id` | `str` | le job Studio facturé par l'enregistrement, 1 à 64 caractères |
-| `case_id` | `str \| None` | la case Studio, le cas échéant, 64 caractères au plus ; envoyé sous la forme `null` quand il n'est pas défini |
-| `idempotency_key` | `str` | 1 à 128 caractères |
-| `agent_cost_usd` | `Decimal \| None` | indication facultative de ce que l'agent a payé, 0 au minimum, 18 chiffres au plus dont 6 décimales, envoyée sous forme de chaîne ; Studio ne la facture pas |
-| `description` | `str \| None` | 255 caractères au plus, texte brut, aucune donnée personnelle |
-| `occurred_at` | `datetime` | avec fuseau horaire ; un datetime naïf est rejeté. Envoyé au format ISO 8601 |
+| `sku` | `str` | a SKU of the agent's catalog, same pattern as the catalog |
+| `quantity` | `Decimal` | greater than 0, finite, at most 18 digits and 6 decimal places (trailing zeros count, so `1.5000000` is refused); sent as a decimal string such as `"12.50"` |
+| `unit` | `str` | 1 to 32 characters |
+| `job_id` | `str` | the Studio job the record bills, 1 to 64 characters |
+| `case_id` | `str \| None` | the Studio case, if any, at most 64 characters; sent as `null` when unset |
+| `idempotency_key` | `str` | 1 to 128 characters |
+| `agent_cost_usd` | `Decimal \| None` | optional hint of what the agent paid, at least 0, at most 18 digits and 6 decimal places, sent as a string; Studio does not bill it |
+| `description` | `str \| None` | at most 255 characters, plain text, no personal data |
+| `occurred_at` | `datetime` | timezone-aware; a naive datetime is rejected. Sent as ISO 8601 |
 
-### Accusés de réception (`ConsumptionReceipt`) {#receipts-consumptionreceipt}
+### Receipts (`ConsumptionReceipt`)
 
-| `status` | Signification | Ce que fait l'agent |
+| `status` | Meaning | What the agent does |
 | --- | --- | --- |
-| `accepted` | Studio a stocké et imputé l'enregistrement. | Rien. |
-| `duplicate` | Studio a déjà reçu un enregistrement avec le même `(agent, idempotency_key)`, quel que soit son statut. Rien n'est imputé deux fois. | Rien. |
-| `rejected` | Studio a stocké l'enregistrement et n'a rien imputé. `reason` en donne la raison. | Le journaliser. Ne pas le renvoyer : un rejet est définitif. |
+| `accepted` | Studio stored and booked the record. | Nothing. |
+| `duplicate` | Studio received a record with the same `(agent, idempotency_key)` before, whatever its status. Nothing is booked twice. | Nothing. |
+| `rejected` | Studio stored the record and booked nothing. `reason` says why. | Log it. Do not resend: a rejection is final. |
 
-Raisons : `unknown_job`, `unknown_case`, `wrong_workspace`, `agent_mismatch`, `no_grant`, `unknown_sku`, `no_price`, `invalid_quantity`. `reason` est une chaîne ouverte ; traitez les valeurs inconnues comme n'importe quel autre rejet.
+Reasons: `unknown_job`, `unknown_case`, `wrong_workspace`, `agent_mismatch`, `no_grant`, `unknown_sku`, `no_price`, `invalid_quantity`. `reason` is an open string; handle unknown values like any other rejection.
 
-### Erreurs {#errors}
+### Errors
 
-Les erreurs portant sur tout le lot lèvent l'erreur httpx, comme le fait `send_event` :
+Whole-batch errors raise the httpx error, as `send_event` does:
 
-- `403` : la clé d'API n'a pas le droit d'agir pour cet agent dans cet espace de travail. L'utilisateur de la clé doit appartenir à l'espace de travail propriétaire de l'agent pendant que l'espace de travail cible détient une autorisation acceptée pour l'agent, ou appartenir à l'espace de travail cible quand l'agent lui appartient. C'est définitif : ne renvoyez pas le lot.
-- `400` : Studio n'a pas pu analyser le corps. Le SDK journalise le corps de la réponse expurgé, qui nomme l'enregistrement ou le champ. C'est définitif : ne renvoyez pas le lot.
-- `404` avec `{"detail": "...", "code": "workspace_credits_off"}` : l'espace de travail cible a désactivé les crédits d'espace de travail. Studio répond ainsi pour tout le lot tant que ce réglage est désactivé. Le SDK lève son erreur httpx habituelle. Conservez les enregistrements et renvoyez-les plus tard avec les mêmes clés.
-- Erreurs de connexion et délais dépassés : le lot a pu atteindre Studio ou non. Renvoyez les mêmes enregistrements avec les mêmes clés.
+- `403`: the API key may not act for this agent in this workspace. The key user must belong to the agent's owner workspace while the target workspace holds an accepted grant for the agent, or belong to the target workspace when the agent is its own. This is final: do not resend the batch.
+- `400`: Studio could not parse the body. The SDK logs the redacted response body, which names the record or field. This is final: do not resend the batch.
+- `404` with `{"detail": "...", "code": "workspace_credits_off"}`: the target workspace has workspace credits turned off. Studio answers the whole batch this way while the setting is off. The SDK raises its usual httpx error. Keep the records and resend them later with the same keys.
+- Connection errors and timeouts: the batch may or may not have reached Studio. Resend the same records with the same keys.
 
-En mode local (`SUPERVAIZER_LOCAL_MODE=true`), aucune requête n'est envoyée et chaque enregistrement revient `accepted`.
+In local mode (`SUPERVAIZER_LOCAL_MODE=true`) no request is sent and every record comes back `accepted`.
 
-## Quand remonter {#when-to-report}
+## When to report
 
-- Remontez une fois le travail définitif, par exemple après le rapprochement d'une session. Ne remontez pas d'estimations que vous corrigez ensuite : Studio n'a ni mise à jour ni suppression d'un enregistrement.
-- Remontez dans l'espace de travail qui a exécuté le job. Un lot contient les enregistrements d'un seul espace de travail.
-- Regroupez les enregistrements quand c'est pratique, jusqu'à 200 par appel. Un enregistrement par appel reste valide.
+- Report after the work is final, for example after a session is reconciled. Do not report estimates that you correct later: Studio has no update or delete for a record.
+- Report in the workspace that ran the job. A batch holds the records of one workspace.
+- Batch records when convenient, up to 200 per call. A single record per call is also valid.
 
-## Clés d'idempotence {#idempotency-keys}
+## Idempotency keys
 
-- Utilisez une clé par unité de travail et par SKU, par exemple `f"{session_id}:{sku}"`. Dérivez-la d'identifiants stables, jamais de l'heure ni d'une valeur aléatoire.
-- Réutilisez la même clé pour chaque renvoi de cet enregistrement. Un renvoi après une réponse perdue répond `duplicate` et n'impute rien deux fois.
-- Ne réutilisez jamais une clé pour un travail différent. Studio répond `duplicate` pour le second enregistrement et ne l'impute pas.
-- Conservez un enregistrement dont le transport a échoué (dans une boîte d'envoi, par exemple) et renvoyez-le avec la même clé.
+- Use one key per unit of work and SKU, for example `f"{session_id}:{sku}"`. Derive it from stable ids, never from the time or a random value.
+- Reuse the same key for every resend of that record. A resend after a lost response answers `duplicate` and books nothing twice.
+- Never reuse a key for different work. Studio answers `duplicate` for the second record and does not book it.
+- Keep a record whose transport failed (an outbox, for example) and resend it with the same key.
 
-## Compatibilité {#compatibility}
+## Compatibility
 
-- Tous les champs sont facultatifs pour les agents. Un agent sans `billing_catalog` envoie exactement les clés d'enregistrement qu'il envoyait avant. Les charges utiles de référence se trouvent dans `tests/fixtures/supervaizer_v2/registration_baseline.json` ; `tests/test_registration_compat.py` les compare.
-- `ActionRequest` et les routes A2A sont inchangés.
-- Vérification : `tests/test_billing_contracts.py`, `tests/test_report_consumption.py`, `tests/test_registration_compat.py`.
-
-
-*Uploaded on 2026-11-06 15:07:19*
+- Every field is optional for agents. An agent without `billing_catalog` sends exactly the registration keys it sent before. The golden payloads live in `tests/fixtures/supervaizer_v2/registration_baseline.json`; `tests/test_registration_compat.py` compares against them.
+- `ActionRequest` and the A2A routes are unchanged.
+- Verification: `tests/test_billing_contracts.py`, `tests/test_report_consumption.py`, `tests/test_registration_compat.py`.

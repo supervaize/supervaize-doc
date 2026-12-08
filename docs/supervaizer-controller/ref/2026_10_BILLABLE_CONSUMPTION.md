@@ -128,6 +128,3 @@ In local mode (`SUPERVAIZER_LOCAL_MODE=true`) no request is sent and every recor
 - Every field is optional for agents. An agent without `billing_catalog` sends exactly the registration keys it sent before. The golden payloads live in `tests/fixtures/supervaizer_v2/registration_baseline.json`; `tests/test_registration_compat.py` compares against them.
 - `ActionRequest` and the A2A routes are unchanged.
 - Verification: `tests/test_billing_contracts.py`, `tests/test_report_consumption.py`, `tests/test_registration_compat.py`.
-
-
-*Uploaded on 2026-11-06 15:07:19*

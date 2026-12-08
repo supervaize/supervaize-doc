@@ -174,4 +174,4 @@ The [starter template](./starter-template) includes `verify_agent.py`, a script 
 - [ ] Tested locally, then in Studio
 - [ ] Hosted at a stable address
 
-*Written for Supervaizer 1.11.1, with Studio labels as of November 2026.*
+*Written for Supervaizer 2.0.0, with Studio labels as of December 2026.*

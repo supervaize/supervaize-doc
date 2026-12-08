@@ -30,7 +30,7 @@ agent and Studio.
 - **Typed setup plan.** Replace the untyped `plan: dict` in the v2 setup policy
   (`V2JobSetupPolicy.plan`, line 663 of `src/supervaizer/contracts.py` before
   the freeze) and the untyped `ActionResult.setup_plan` (line 1331 before the
-  freeze) with a typed multi-step wizard model, `SetupPlan`. A dict is still
+  freeze) with a typed multi-step wizard model, `V2SetupPlan`. A dict is still
   accepted and passes through untouched.
 - **Help actions.** A generic way for an agent to expose setup-time help
   actions (suggest, validate) that a client can call mid-setup and whose
@@ -74,6 +74,3 @@ v2 agent.
    with zero agent-specific code.
 2. A second agent gets roster, guided setup, and dry-run for free by filling
    the contract.
-
-
-*Uploaded on 2026-11-06 15:07:19*

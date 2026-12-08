@@ -174,4 +174,4 @@ Le [modèle de départ](./starter-template) contient `verify_agent.py`, un scrip
 - [ ] Testé en local, puis dans Studio
 - [ ] Hébergé avec une adresse stable
 
-*Écrit pour Supervaizer 1.11.1, avec les libellés de Studio de novembre 2026.*
+*Écrit pour Supervaizer 2.0.0, avec les libellés de Studio de décembre 2026.*

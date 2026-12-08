@@ -1,0 +1,72 @@
+---
+id: upgrade-to-2-0
+title: Upgrade to 2.0
+sidebar_position: 1
+displayed_sidebar: supervaizerControllerSidebar
+slug: upgrade-to-2-0
+---
+
+Supervaizer **2.0.0** is a **breaking release for agent source** (Python API and controller wire). Upgrade your agent before you adopt this SDK.
+
+## What changed
+
+The public Python API and the Studio wire no longer use a `v2` name prefix. The old `AgentMethod` / `POST .../jobs` stack is removed. Jobs start and stop through `POST /a2a`.
+
+| Was (1.x) | Now (2.0) |
+| --- | --- |
+| `V2ActionRequest`, `build_v2_agent_registration`, `Agent.supervaizer_v2_registration`, `@server.v2_action` / `@server.v2_surface` | `ActionRequest`, `build_agent_registration`, `Agent.registration`, `@server.action` / `@server.surface` |
+| Registration payload field `supervaizer_v2` | `registration` |
+| Agent card nested under `supervaizer.v2` | Flat object under `supervaizer` |
+| Events `supervaizer.v2.job.*` | `supervaizer.job.updated`, `supervaizer.job.refresh_requested` |
+| Agent card URLs with `/v{version}/` | `/.well-known/agents/{slug}_agent.json` only |
+| `AgentMethod` / `methods=` / `POST .../jobs` | `registration` + `POST /a2a` |
+| Registration `endpoints` advertising job start/stop/custom/validate-method-fields | Controller contract **1.1** — only mounted routes (agents, parameters, case update, data resources, health, contract, registration refresh, `GET_JOB_STATUS`) |
+
+### Removed APIs and replacements
+
+- **`AgentMethod`, `AgentMethods`, `methods=`** — removed, not renamed. Delete that stack and declare `Agent(registration=...)` with `@server.action` / `@server.surface`.
+- **`POST .../jobs`** (and related v1 job REST routes) — start jobs with `POST /a2a` using `supervaizer/action.invoke` and action `job.start`.
+- **Workbench Start/Stop** — removed in 2.0.0. Inspect and follow jobs locally; start jobs with `POST /a2a`.
+
+## Rewrite identifiers
+
+```bash
+supervaizer migrate PATH          # dry-run diff
+supervaizer migrate --write PATH  # apply
+```
+
+Or `python -m supervaizer.migrate`. The tool renames V2-prefixed symbols and wire string literals. It exits non-zero when it finds `AgentMethod` / `methods=` — those are removed, not renamed.
+
+Coding-agent skills:
+
+- [`skills/supervaizer-migrate/`](https://github.com/supervaize/supervaizer/tree/v2.0.0/skills/supervaizer-migrate/) — upgrade an existing Python agent from the pre-2.0 API
+- [`skills/supervaizer-integration/`](https://github.com/supervaize/supervaizer/tree/v2.0.0/skills/supervaizer-integration/) — new or incomplete Studio integrations
+
+## Confirm the wire
+
+- Registration payload uses `"registration"`, not `"supervaizer_v2"`
+- Job events use `supervaizer.job.updated` / `supervaizer.job.refresh_requested`
+- Agent card URL is `/.well-known/agents/{slug}_agent.json`
+- Job start goes through `POST /a2a` (`supervaizer/action.invoke`, action `job.start`)
+
+## Studio compatibility
+
+| Supervaizer | Studio |
+| --- | --- |
+| **2.0.0** | **Studio 1.23.0** or later |
+| **&lt; 2.0** (1.x) | Still supported |
+
+You can keep running 1.x controllers against current Studio, or move to 2.0.0 on Studio ≥ 1.23.0 when you are ready.
+
+## Contract reference
+
+- [Supervaizer contract](ref/2026_05_SUPERVAIZER.md)
+- [Protocols](ref/2026_05_PROTOCOLS.md)
+- [Release notes](ref/release_notes_v2_0_0.md)
+- [Changelog](ref/CHANGELOG.md)
+
+## Check before you upgrade
+
+- Every agent still using `AgentMethod`, `methods=`, or `POST .../jobs` will fail to start jobs on 2.0 until rewritten for `registration` + `/a2a`.
+- Registration no longer advertises removed job REST endpoints.
+- Re-run agent tests after `supervaizer migrate --write`. Fix every `REMOVED` hit the tool prints.

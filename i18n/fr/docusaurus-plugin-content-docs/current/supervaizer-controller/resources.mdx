@@ -135,7 +135,7 @@ Le même contrôleur peut servir plusieurs espaces de travail. Un gestionnaire d
 - Prenez l'espace de travail dans `request.workspace_authorization`. Le SDK l'a vérifié à partir d'un jeton signé par Studio.
 - N'utilisez pas un identifiant ou un slug d'espace de travail venant de `request.input`. Un appelant peut y écrire n'importe quelle valeur.
 - Pour une portée `mission`, filtrez aussi sur `request.mission_id`.
-- `request.mission`, quand Studio l'envoie, contient les champs `id`, `name` et `metadata` de la mission. Studio envoie les métadonnées courantes à chaque requête. Ne les mettez pas en cache. Utilisez-les pour délimiter les résultats, jamais comme frontière d'accès. Voir le [guide du SDK](supervaizer-controller/ref/2026_05_SUPERVAIZER.md).
+- `request.mission`, quand Studio l'envoie, contient les champs `id`, `name` et `metadata` de la mission. Studio envoie les métadonnées courantes à chaque requête. Ne les mettez pas en cache. Utilisez-les pour délimiter les résultats, jamais comme frontière d'accès. Voir le [guide du SDK](supervaizer-controller/ref/2026_05_SUPERVAIZER_v2.md).
 
 ## Liste de contrôle {#checklist}
 
@@ -147,6 +147,6 @@ Le même contrôleur peut servir plusieurs espaces de travail. Un gestionnaire d
 
 ## Référence {#reference}
 
-- Hello World : [`agent_data_resource.py`](https://github.com/supervaize/supervaize_hello_world/blob/main/agent_data_resource.py) et les actions de contact dans [`agent_contract.py`](https://github.com/supervaize/supervaize_hello_world/blob/main/agent_contract.py).
+- Hello World : [`agent_data_resource.py`](https://github.com/supervaize/supervaize_hello_world/blob/main/agent_data_resource.py) et les actions de contact dans [`agent_v2.py`](https://github.com/supervaize/supervaize_hello_world/blob/main/agent_v2.py).
 - Une liste de lignes qu'un opérateur modifie à l'intérieur d'un seul job : le composant `ResourceList` du [Configurateur de job](job-configurator).
-- Écrans de modification ou d'import personnalisés, et contrat complet des ressources : le [guide du SDK](https://github.com/supervaize/supervaizer/blob/main/docs/2026_05_SUPERVAIZER.md#resources).
+- Écrans de modification ou d'import personnalisés, et contrat complet des ressources : le [guide du SDK](https://github.com/supervaize/supervaizer/blob/main/docs/2026_05_SUPERVAIZER_v2.md#resources).

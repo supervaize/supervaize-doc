@@ -1,78 +1,76 @@
-# Contrat de configuration guidée — squelette de spécification du SDK {#guided-setup-contract--sdk-spec-skeleton}
+# Guided setup contract — SDK spec skeleton
 
-Statut : figé. Les noms et les types des champs sont fixés par le gel de contrat approuvé
-dans le dépôt racine RUNWAIZE,
-`docs/2026-10-28-guided-setup-contract-freeze.md` (2026-10-28). Les modèles
-se trouvent dans `src/supervaizer/contracts.py` et sont documentés dans
+Status: frozen. Field names and types are fixed by the approved contract
+freeze in the RUNWAIZE root repo,
+`docs/2026-10-28-guided-setup-contract-freeze.md` (2026-10-28). The models
+live in `src/supervaizer/contracts.py` and are documented in
 `2026_05_SUPERVAIZER.md` (Introduction, Setup plan and field schema, Help
 actions and dry runs, Idempotency).
 
-Travail côté Supervaizer pour le parcours de campagne en libre-service par chat (voir
+Supervaizer-side work for the self-service campaign chat flow (see
 `studio/Documentation/specifications/self_service_campaign_chat_flow.md`).
-Le SDK ne définit que des contrats génériques ; aucun vocabulaire propre à un agent.
+The SDK defines generic contracts only; no agent-specific vocabulary.
 
-## Objectif {#objective}
+## Objective
 
-Un agent peut déclarer tout ce dont Studio a besoin pour afficher une configuration guidée par chat,
-reprenable et transparente sur les coûts, sans accords informels entre un
-agent et Studio.
+An agent can declare everything Studio needs to render a chat-guided,
+resumable, cost-transparent setup — without informal agreements between one
+agent and Studio.
 
-## Périmètre {#scope}
+## Scope
 
-- **Bloc de présentation de l'agent.** Étendre l'enregistrement de l'agent avec un slogan,
-  un court texte « ce que je fais », des exemples d'objectifs et un avatar facultatif. Aujourd'hui, seuls
-  `name` et `description` existent (`src/supervaizer/agent.py`). Studio l'affiche
-  dans la liste des agents et en ouverture du chat.
-- **Schéma de configuration typé.** Formaliser ce qui est aujourd'hui informel entre
-  agent_interviewer et Studio : `depends_on` (champs conditionnels),
-  choix `{value, label}`, `min_rows`, ainsi que des règles de validation de champ au-delà de
-  `required`. Aujourd'hui, `AgentMethodField` s'arrête au type, aux choix, à la valeur par défaut et au widget.
-- **Plan de configuration typé.** Remplacer le `plan: dict` non typé de la politique de configuration v2
-  (`V2JobSetupPolicy.plan`, ligne 663 de `src/supervaizer/contracts.py` avant
-  le gel) et le `ActionResult.setup_plan` non typé (ligne 1331 avant le
-  gel) par un modèle d'assistant multi-étapes typé, `SetupPlan`. Un dictionnaire reste
-  accepté et passe sans modification.
-- **Actions d'aide.** Un moyen générique pour un agent d'exposer des actions d'aide au moment de la configuration
-  (suggérer, valider) qu'un client peut appeler en cours de configuration et dont
-  les résultats correspondent à un brouillon d'un champ de configuration.
-- **Classification des essais à blanc.** Un moyen déclaré de marquer une action comme un essai,
-  défini par son résultat et non par son stockage : un essai à blanc PEUT créer des données de session
-  temporaires et PEUT engendrer des coûts de modèle (qu'il déclare), mais NE DOIT envoyer aucune
-  communication externe et NE DOIT PAS apparaître dans les résultats de campagne ni dans les analyses.
-  Les données temporaires expirent ou peuvent être supprimées.
-- **Estimation de coût.** Un champ facultatif d'estimation de coût dans la réponse d'aperçu
-  que les clients affichent avant la confirmation. Le champ exprime l'incertitude : une fourchette
-  ou un « inconnu » explicite, jamais un faux nombre exact.
-- **Idempotence.** Documenter la clé d'idempotence de confirmation comme faisant partie du contrat
-  v2, y compris les règles de nouvelle tentative du client après un résultat incertain. Ajouter un
-  test de conformité que les agents doivent réussir : rejouer une confirmation avec la même
-  clé d'opération et les mêmes identités donne le même résultat et ne crée rien de nouveau.
-- **Action d'écriture en mémoire (phase 2).** Une action générique permettant à un agent de stocker une
-  préférence propre à l'utilisateur dans la plateforme, la visibilité pour l'utilisateur étant garantie
-  par le client.
+- **Agent introduction block.** Extend agent registration with tagline,
+  short "what I do" text, example goals, and optional avatar. Today only
+  `name` and `description` exist (`src/supervaizer/agent.py`). Studio renders
+  this in the roster and as the chat opening.
+- **Typed setup schema.** Formalize what is now informal between
+  agent_interviewer and Studio: `depends_on` (conditional fields),
+  `{value, label}` choices, `min_rows`, plus field validation rules beyond
+  `required`. Today `AgentMethodField` stops at type, choices, default, widget.
+- **Typed setup plan.** Replace the untyped `plan: dict` in the v2 setup policy
+  (`V2JobSetupPolicy.plan`, line 663 of `src/supervaizer/contracts.py` before
+  the freeze) and the untyped `ActionResult.setup_plan` (line 1331 before the
+  freeze) with a typed multi-step wizard model, `V2SetupPlan`. A dict is still
+  accepted and passes through untouched.
+- **Help actions.** A generic way for an agent to expose setup-time help
+  actions (suggest, validate) that a client can call mid-setup and whose
+  results map to a draft of a setup field.
+- **Dry-run classification.** A declared way to mark an action as a test run,
+  defined by outcome, not by storage: a dry run MAY create temporary session
+  data and MAY incur model costs (which it reports), but MUST NOT send any
+  external communication and MUST NOT appear in campaign results or analytics.
+  Temporary data expires or is deletable.
+- **Cost estimate.** An optional cost-estimate field in the preview response
+  that clients render before confirm. The field expresses uncertainty: a range
+  or an explicit "unknown", never a false exact number.
+- **Idempotency.** Document the confirm idempotency key as part of the v2
+  contract, including client retry rules after an uncertain result. Add a
+  conformance test agents must pass: replaying a confirm with the same
+  operation key and identities yields the same result and creates nothing new.
+- **Memory write action (phase 2).** A generic action for an agent to store a
+  user-scoped preference in the platform, with user visibility guaranteed by
+  the client.
 
-## Discipline de contrat {#contract-discipline}
+## Contract discipline
 
-Mettre à jour le producteur et le consommateur dans le même chantier, avec des tests des deux côtés,
-et mettre à jour la documentation du protocole v2 (`2026_05_SUPERVAIZER.md`).
+Update producer and consumer in the same workstream, with tests on both sides,
+and update the v2 protocol docs (`2026_05_SUPERVAIZER.md`).
 
-## Compatibilité {#compatibility}
+## Compatibility
 
-Chaque nouveau champ et chaque nouvelle action de cette spécification est facultatif. Un agent qui n'en déclare
-aucun conserve son comportement actuel ; les clients reviennent à l'affichage
-actuel. Vérifiez-le avec un test d'enregistrement sur un agent v2 non modifié.
+Every new field and action in this spec is optional. An agent that declares
+none of them keeps its current behavior unchanged; clients fall back to the
+present rendering. Verify this with a registration test using an unmodified
+v2 agent.
 
-## Questions ouvertes {#open-questions}
+## Open questions
 
-- Où vit, dans le schéma, un contenu long de type scénario : dans un type de champ ou
-  dans une référence d'artefact ?
+- Where does scenario-like long content live in the schema: field type or
+  artifact reference?
 
-## Critères de réussite {#success-criteria}
+## Success criteria
 
-1. Studio affiche les champs conditionnels et la validation à partir du seul schéma,
-   sans aucun code propre à un agent.
-2. Un second agent obtient gratuitement la liste des agents, la configuration guidée et l'essai à blanc
-   en remplissant le contrat.
-
-
-*Uploaded on 2026-11-06 15:07:19*
+1. Studio renders conditional fields and validation from the schema alone,
+   with zero agent-specific code.
+2. A second agent gets roster, guided setup, and dry-run for free by filling
+   the contract.
