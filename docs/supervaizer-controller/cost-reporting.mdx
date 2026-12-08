@@ -31,7 +31,7 @@ Costs are numbers in US dollars.
 
 ```python
 def job_snapshot(job_id: str, request: ActionRequest, status: str, cases: list[dict]) -> dict:
-    total_cost = round(sum(step.get("cost", 0) for case in cases for step in case["steps"]), 2)
+    total_cost = round(sum(step.get("cost", 0) for case in cases for step in case["steps"]), 6)
     return {
         "id": job_id,
         "agent_slug": request.agent_slug,
@@ -58,6 +58,8 @@ case = {
 ![A case with the cost of each step](/img/controller/case-steps.png)
 
 ## What to count
+
+Record each charge on the step that incurred it. If a **Run** case summarizes the work, give its summary step zero cost. Compute the job total by summing its step costs once.
 
 Decide this with the person who pays:
 

@@ -27,7 +27,7 @@ Les coûts sont des nombres en dollars américains.
 
 ```python
 def job_snapshot(job_id: str, request: ActionRequest, status: str, cases: list[dict]) -> dict:
-    total_cost = round(sum(step.get("cost", 0) for case in cases for step in case["steps"]), 2)
+    total_cost = round(sum(step.get("cost", 0) for case in cases for step in case["steps"]), 6)
     return {
         "id": job_id,
         "agent_slug": request.agent_slug,
@@ -54,6 +54,8 @@ case = {
 ![Un case avec le coût de chaque étape](/img/controller/case-steps.png)
 
 ## Que compter {#what-to-count}
+
+Enregistrez chaque coût sur l'étape qui le génère. Si un case **Run** récapitule le travail, donnez un coût de zéro à son étape de synthèse. Calculez le total du job en additionnant une seule fois les coûts de ses étapes.
 
 Décidez-le avec la personne qui paie :
 

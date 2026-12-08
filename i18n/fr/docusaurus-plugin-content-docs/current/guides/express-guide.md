@@ -39,7 +39,7 @@ Votre agent tourne chez vous (ou sur un serveur). Supervaizer l'emballe et le pr
 mkdir mon-agent && cd mon-agent
 python3 -m venv .venv
 source .venv/bin/activate
-pip install supervaizer
+pip install "supervaizer>=1.13.0"
 ```
 
 </TabItem>
@@ -49,7 +49,7 @@ pip install supervaizer
 mkdir mon-agent && cd mon-agent
 python3 -m venv .venv
 source .venv/bin/activate
-pip install supervaizer
+pip install "supervaizer>=1.13.0"
 ```
 
 </TabItem>
@@ -59,7 +59,7 @@ pip install supervaizer
 mkdir mon-agent; cd mon-agent
 py -m venv .venv
 .\.venv\Scripts\Activate.ps1
-pip install supervaizer
+pip install "supervaizer>=1.13.0"
 ```
 
 </TabItem>
@@ -101,7 +101,7 @@ Renvoyez les cases en `pending`, faites le travail en arrière-plan, et déclare
 supervaizer start --local
 ```
 
-Ouvrez **http://127.0.0.1:8000/manage/** dans votre navigateur : l'interface d'administration affiche votre formulaire et vous laisse lancer un job. Corrigez votre fichier jusqu'à ce que le job se termine bien, puis arrêtez avec **Ctrl+C**.
+Ouvrez [la documentation de l'API locale](http://127.0.0.1:8000/docs). Pour tester les actions v2, appelez `/a2a`, ou suivez les tests du [modèle de départ](./starter-template). Arrêtez le contrôleur avec **Ctrl+C**.
 
 ## 4. Se connecter à Studio et configurer les variables
 
@@ -125,7 +125,7 @@ Ajoutez ensuite vous-même deux lignes dans `.env` :
 | Variable | Valeur |
 |---|---|
 | `SUPERVAIZER_SERVER_ID` | Un identifiant fixe, pour retrouver le même agent après chaque redémarrage. Générez-le avec `python -c "import uuid; print(uuid.uuid4())"`. |
-| Les paramètres de votre agent | Par exemple la clé de votre fournisseur d'IA, si votre code la lit dans l'environnement. En production, ils se déclarent comme paramètres (voir [Paramètres et secrets](/docs/supervaizer-controller/parameters)). |
+| Les réglages de l'agent | Déclarez les clés propres à un espace de travail comme [paramètres chiffrés](/docs/supervaizer-controller/parameters). Configurez les réglages propres à l'hôte dans son environnement. |
 
 L'adresse publique de l'agent (`SUPERVAIZER_PUBLIC_URL`) est donnée au démarrage, à l'étape 6.
 
