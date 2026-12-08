@@ -24,11 +24,7 @@ Supervaizer does not contain agent business logic. Agents declare their resource
 | **2.0.0** | Supported on **Studio 1.23.0+** |
 | **&lt; 2.0** (1.x) | Still supported; **not** deprecated in the next Studio release after 1.23.0 |
 
-| Was (pre-2.0) | Now |
-| --- | --- |
-| `V2ActionRequest`, `build_v2_agent_registration`, `supervaizer_v2_registration`, `@server.v2_action` / `@server.v2_surface` | `ActionRequest`, `build_agent_registration`, `registration`, `@server.action` / `@server.surface` |
-| Payload `supervaizer_v2`, card `supervaizer.v2`, events `supervaizer.v2.job.*` | `registration`, flat `supervaizer`, `supervaizer.job.*` |
-| `AgentMethod` / `POST .../jobs` | `registration` + `POST /a2a` |
+See [Upgrade to 2.0](/docs/supervaizer-controller/upgrade-to-2-0) for the rename table, removed APIs, and `supervaizer migrate`.
 
 **Required upgrade path** (when you choose 2.0)
 

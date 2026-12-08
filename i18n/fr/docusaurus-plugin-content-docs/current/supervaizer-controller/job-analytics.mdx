@@ -32,7 +32,7 @@ Le [skill d'intégration Supervaizer](https://github.com/supervaize/supervaizer/
 
 ## Fonctionnement {#how-it-works}
 
-1. L'agent déclare ses **jeux de données** (datasets) et la surface dans l'enregistrement v2.
+1. L'agent déclare ses **jeux de données** (datasets) et la surface dans l'enregistrement.
 2. Studio charge la surface. Pour `job.analytics`, la requête porte le `job_id`, et `input` contient les champs de lancement du job.
 3. L'agent renvoie un document `Dashboard` : jeux de données, contrôles et widgets.
 4. Pour chaque jeu de données, Studio invoque l'action `dataset.<id>.query` et lit les lignes.
@@ -95,8 +95,8 @@ Studio n'affiche la section Job Analytics que si `job.analytics` figure dans l'e
 
 ### Déclarer le catalogue des graphiques et des indicateurs {#declare-the-graph-and-metric-catalog}
 
-:::info[Nouveau dans Supervaizer SDK 1.14.0]
-Cette section nécessite Supervaizer SDK 1.14.0 ou une version ultérieure.
+:::info[Catalogue des graphiques et indicateurs]
+Ce catalogue fait partie du contrat d'enregistrement Supervaizer 2.0.0 (introduit dans le SDK 1.14.0).
 :::
 
 Les widgets des tableaux de bord déclarés forment le catalogue des graphiques, des tableaux et des indicateurs que votre agent peut envoyer. Studio affiche ce catalogue dans les détails de la mission. Le responsable de la mission affiche ou masque chaque élément pour la mission. Studio conserve ce choix. L'agent déclare seulement ce qui est disponible. Voir [Les insights d'un agent](../supervaize-fleet/features/mission-management.mdx#choose-the-insights-of-an-agent) pour le côté Studio.
@@ -148,7 +148,7 @@ INSIGHTS = [
     },
 ]
 
-registration = build_v2_agent_registration(
+registration = build_agent_registration(
     # ... agent_slug, display_name, surfaces, actions, datasets comme à l'étape 1
     dashboards=[
         {
@@ -171,8 +171,8 @@ registration = build_v2_agent_registration(
 - Un élément d'exécution sans entrée dans le catalogue reste visible. Un agent qui ne déclare pas de catalogue garde le comportement actuel.
 - Ajoutez un test qui compare les paires `(kind, id)` déclarées avec les ids de votre document `Dashboard` d'exécution, pour que les deux listes restent égales.
 
-:::warning[Mise à niveau vers 1.14.0 : les ids en double échouent]
-À partir de Supervaizer SDK 1.14.0, `build_v2_agent_registration` refuse :
+:::warning[Les ids du catalogue en double font échouer l'enregistrement]
+`build_agent_registration` refuse :
 
 - Deux tableaux de bord avec le même `id` dans un enregistrement.
 - Deux widgets avec le même `kind` et le même `id` dans un tableau de bord. Un widget sans `kind` compte comme `chart` : `{"id": "rows"}` et `{"id": "rows", "kind": "chart"}` sont donc un doublon.

@@ -22,6 +22,14 @@ Pour obtenir la version la plus récente :
 pip install --upgrade supervaizer
 ```
 
+## 2.0.0 {#2-0-0}
+
+Sortie le 2026-12-08. **Changement majeur pour le code source des agents.** Voir [Upgrade to 2.0](./upgrade-to-2-0) et [notes de version 2.0.0](./ref/release_notes_v2_0_0.md).
+
+- **Noms d’API.** L’API Python et les clés de protocole préfixées V2 sont renommées (par ex. `ActionRequest`, `build_agent_registration`, `Agent.registration`, `@server.action` / `@server.surface`).
+- **Fin de la pile job v1.** `AgentMethod`, `methods=` et `POST .../jobs` sont supprimés. Les jobs passent par `POST /a2a`.
+- **Migration.** `supervaizer migrate` / `supervaizer migrate --write` réécrit les identifiants&nbsp;; Studio **1.23.0+** prend en charge 2.0.0. Supervaizer 1.x reste pris en charge.
+
 ## 1.14.0 {#1-14-0}
 
 Publiée le 2026-12-02. Ces fonctionnalités demandent la version correspondante de Studio. Voir les [notes de version 1.14.0](https://github.com/supervaize/supervaizer/releases/tag/v1.14.0) pour des exemples.
