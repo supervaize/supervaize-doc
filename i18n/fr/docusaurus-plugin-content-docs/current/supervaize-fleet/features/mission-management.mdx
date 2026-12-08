@@ -89,11 +89,37 @@ Si vous passez le statut à **Completed** alors que des jobs sont encore en cour
 | --- | --- |
 | **← Back to Missions** | Un lien au-dessus du titre |
 | Carte **Mission** | Le statut, la priorité, la date de début, le budget et la progression sur une seule ligne. **Show details** ouvre la description complète, le résumé par IA et le canal de messagerie par défaut. |
-| **Agents** et **Users** | Les agents et les personnes de la mission. Les responsables de mission ouvrent ici les **Permissions** des participants. |
+| **Agents** et **Users** | Les agents et les personnes de la mission. Les responsables de mission ouvrent ici les **Permissions** des participants. **Agent details** affiche les **Insights** d'un agent, voir [plus bas](#choose-the-insights-of-an-agent). |
 | **Schedules** | Les planifications de la mission, avec un bouton **Schedule**. Cette zone apparaît lorsque la fonctionnalité est activée pour votre espace de travail. |
 | **Jobs** | Les jobs, avec leur nombre. Une bordure gauche colorée indique le statut : vert pour terminé, bleu pour en cours, orange pour en attente ou arrêté, rouge pour en échec. |
 | **Context** | Les éléments de contexte de la mission. Cette zone apparaît lorsque le contexte est activé pour votre espace de travail. Voir [Gestion du contexte](./context-management.mdx). |
 | **Rules** | Les règles de la mission. Cette zone apparaît lorsque les règles sont activées pour votre espace de travail. |
+
+## Choisir les insights d'un agent {#choose-the-insights-of-an-agent}
+
+:::info[Nouveau avec Supervaizer SDK 1.14.0]
+Un agent apparaît ici seulement s'il utilise Supervaizer SDK 1.14.0 ou une version ultérieure et déclare ses graphiques, ses tableaux et ses indicateurs.
+:::
+
+Un agent peut déclarer les graphiques, les tableaux et les indicateurs qu'il envoie à ses tableaux de bord. Ce sont ses **insights**. Le responsable de la mission choisit les insights que la mission affiche.
+
+1. Sur la page de la mission, dans le bloc **Agents**, ouvrez **Agent details** de l'agent.
+2. Trouvez la ligne **Insights** (**Analyses** dans Studio en français). Elle apparaît seulement si l'agent déclare des insights ou a un tableau de bord d'analyse.
+3. Utilisez les interrupteurs :
+
+| Interrupteur | Effet |
+| --- | --- |
+| **Show on all jobs** (**Afficher sur tous les jobs**) | Active ou désactive tous les insights de cet agent pour les jobs de la mission. S'il est désactivé, la page du job affiche le message _Le responsable de la mission a désactivé les insights pour cette mission._ à la place du tableau de bord du job. |
+| Un interrupteur pour chaque insight | Affiche ou masque ce graphique, ce tableau ou cet indicateur dans les tableaux de bord. Une étiquette après le nom donne le type : **Graphique**, **Tableau** ou **Indicateur** (**Chart**, **Table** ou **Metric** en anglais). Pointez le nom pour voir la description donnée par l'agent. |
+
+- Studio enregistre chaque changement immédiatement.
+- Le choix s'applique à la mission et à l'agent : tous les jobs de la mission avec cet agent l'utilisent.
+- Les interrupteurs des insights sont désactivés tant que **Show on all jobs** est désactivé.
+- Seuls les membres qui peuvent gérer la mission changent les interrupteurs. Les autres membres voient les interrupteurs, mais ne peuvent pas les changer.
+- Un insight que l'agent déclare pour le tableau de bord du job et pour celui de la mission apparaît deux fois dans la liste, une fois pour chaque tableau de bord.
+- Un graphique, un tableau ou un indicateur que l'agent ne déclare pas reste visible.
+
+Pour les développeurs d'agents : voir [Déclarer le catalogue des graphiques et des indicateurs](../../supervaizer-controller/job-analytics.mdx#declare-the-graph-and-metric-catalog).
 
 ## Depuis Claude ou ChatGPT {#from-claude-or-chatgpt}
 

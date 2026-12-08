@@ -22,10 +22,10 @@ Un **paramètre** est un réglage dont votre agent a besoin et que l'espace de t
 
 ## Déclarer les paramètres {#declare-the-parameters}
 
-Avec Supervaizer 1.13.0 ou ultérieur, déclarez les paramètres de l'agent, incluez `job.start` dans l'enregistrement v2 et activez `encrypted_job_parameters=True`.
+Avec Supervaizer 2.0.0, déclarez les paramètres de l'agent, incluez `job.start` dans l'enregistrement et activez `encrypted_job_parameters=True`.
 
 ```python
-from supervaizer import Agent, Parameter, ParametersSetup, build_v2_agent_registration
+from supervaizer import Agent, Parameter, ParametersSetup, build_agent_registration
 
 parameters = ParametersSetup.from_list([
     Parameter(
@@ -36,7 +36,7 @@ parameters = ParametersSetup.from_list([
     ),
 ])
 
-registration = build_v2_agent_registration(
+registration = build_agent_registration(
     agent_slug="my-agent",
     display_name="My Agent",
     a2ui_catalog_version="my-agent-ui.1",
@@ -68,15 +68,15 @@ Dans une version de Studio qui prend en charge les paramètres chiffrés, un adm
 
 Studio chiffre les valeurs configurées avec la clé publique enregistrée et les envoie à chaque `job.start`. Supervaizer vérifie l'autorisation de l'espace de travail et déchiffre les valeurs pour ce job. Après une modification dans Studio, le prochain job reçoit les nouvelles valeurs.
 
-Chaque valeur de `request.agent_parameters` est un `SecretStr`. Transmettez sa valeur au worker ou au client du job. Dans l'exemple ci-dessous, `server` est votre contrôleur Supervaizer et `start_worker` est votre fonction de lancement, qui renvoie un `V2ActionResult`.
+Chaque valeur de `request.agent_parameters` est un `SecretStr`. Transmettez sa valeur au worker ou au client du job. Lisez-la dans l'action au moment où vous en avez besoin, sans la copier dans une constante de module.
 
 ```python
-from supervaizer import V2ActionRequest, V2ActionResult
+from supervaizer import ActionRequest, ActionResult
 
-def start(request: V2ActionRequest) -> V2ActionResult:
+def start(request: ActionRequest) -> ActionResult:
     secret = request.agent_parameters.get("OPENAI_API_KEY")
     if secret is None:
-        return V2ActionResult(
+        return ActionResult(
             status="error",
             errors=[{
                 "code": "provider_key_missing",
@@ -85,10 +85,10 @@ def start(request: V2ActionRequest) -> V2ActionResult:
         )
     return start_worker(request, api_key=secret.get_secret_value())
 
-server.register_v2_action("job.start", start, agent_slug="my-agent")
+server.register_action("job.start", start, agent_slug="my-agent")
 ```
 
-Les paramètres v2 sont propres au job. Pour les tests en mode local, injectez une valeur de test ou simulez le client. Ce mode ne reçoit pas les paramètres chiffrés de Studio.
+Les paramètres sont propres au job. Pour les tests en mode local, injectez une valeur de test ou simulez le client. Ce mode ne reçoit pas les paramètres chiffrés de Studio.
 
 ## Règles {#rules}
 
@@ -106,5 +106,5 @@ Les paramètres v2 sont propres au job. Pour les tests en mode local, injectez u
 
 ## Référence {#reference}
 
-- [Paramètres Studio au lancement d'un job dans le SDK 1.13.0](https://github.com/supervaize/supervaizer/blob/v1.13.0/docs/2026_05_SUPERVAIZER_v2.md#studio-parameters-at-job-start)
+- [Paramètres Studio au lancement d'un job](ref/2026_05_SUPERVAIZER.md#studio-parameters-at-job-start) dans le contrat SDK.
 - [Référence des modèles](model_reference/model_core) : `Parameter` et `ParametersSetup`.

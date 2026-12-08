@@ -89,11 +89,37 @@ If you set the status to **Completed** while jobs are still running, Studio asks
 | --- | --- |
 | **← Back to Missions** | A link above the title |
 | **Mission** card | Status, priority, start date, budget and progress on one row. **Show details** opens the full description, the AI summary and the default messaging channel. |
-| **Agents** and **Users** | The agents and people of the mission. Mission managers open the participant **Permissions** here. |
+| **Agents** and **Users** | The agents and people of the mission. Mission managers open the participant **Permissions** here. **Agent details** shows the **Insights** of an agent, see [below](#choose-the-insights-of-an-agent). |
 | **Schedules** | The schedules of the mission, with a **Schedule** button. It shows when the feature is enabled for your workspace. |
 | **Jobs** | The jobs with their count. A colored left border shows the status: green done, blue running, orange waiting or stopped, red failed. |
 | **Context** | The context items of the mission. It shows when context is enabled for your workspace. See [Context Management](./context-management.mdx). |
 | **Rules** | The rules of the mission. It shows when rules are enabled for your workspace. |
+
+## Choose the insights of an agent
+
+:::info[New with Supervaizer SDK 1.14.0]
+An agent shows here only when it uses Supervaizer SDK 1.14.0 or later and declares its graphs, tables and metrics.
+:::
+
+An agent can declare the graphs, tables and metrics that it sends to its dashboards. These are its **insights**. The mission manager chooses which insights the mission shows.
+
+1. On the mission page, in the **Agents** block, open **Agent details** of the agent.
+2. Find the **Insights** row. It shows only when the agent declares insights or has an analytics dashboard.
+3. Use the switches:
+
+| Switch | What it does |
+| --- | --- |
+| **Show on all jobs** | Switches all the insights of this agent on or off for the jobs of the mission. When it is off, the job page shows the message _The mission manager switched the insights off for this mission._ in place of the job dashboard. |
+| One switch for each insight | Shows or hides this chart, table or metric in the dashboards. A label after the name gives the kind: **Chart**, **Table** or **Metric**. Point to the name to see the description that the agent gives. |
+
+- Studio saves each change at once.
+- The choice applies to the mission and the agent: all the jobs of the mission with this agent use it.
+- The switches of the insights are disabled while **Show on all jobs** is off.
+- Only members who can manage the mission change the switches. Other members see the switches, but they cannot change them.
+- An insight that the agent declares for the job dashboard and for the mission dashboard shows two times in the list, one time for each dashboard.
+- A chart, table or metric that the agent does not declare stays visible.
+
+For agent developers: see [Declare the graph and metric catalog](../../supervaizer-controller/job-analytics.mdx#declare-the-graph-and-metric-catalog).
 
 ## From Claude or ChatGPT
 

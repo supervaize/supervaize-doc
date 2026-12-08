@@ -93,6 +93,97 @@ dashboards=[
 
 Studio n'affiche la section Job Analytics que si `job.analytics` figure dans l'enregistrement. Une nouvelle surface ou une nouvelle action modifie les portées de l'autorisation (grant) : l'espace de travail doit donc accepter de nouveau l'autorisation de l'agent.
 
+### Déclarer le catalogue des graphiques et des indicateurs {#declare-the-graph-and-metric-catalog}
+
+:::info[Nouveau dans Supervaizer SDK 1.14.0]
+Cette section nécessite Supervaizer SDK 1.14.0 ou une version ultérieure.
+:::
+
+Les widgets des tableaux de bord déclarés forment le catalogue des graphiques, des tableaux et des indicateurs que votre agent peut envoyer. Studio affiche ce catalogue dans les détails de la mission. Le responsable de la mission affiche ou masque chaque élément pour la mission. Studio conserve ce choix. L'agent déclare seulement ce qui est disponible. Voir [Les insights d'un agent](../supervaize-fleet/features/mission-management.mdx#choose-the-insights-of-an-agent) pour le côté Studio.
+
+Une entrée du catalogue est un élément de `dashboards[].widgets[]` :
+
+| Champ | Obligatoire | Signification |
+| --- | --- | --- |
+| `id` | oui | L'id de l'élément dans le document `Dashboard` d'exécution |
+| `title` | oui | Le nom que voit le responsable de la mission |
+| `kind` | non | `chart`, `table` ou `metric`. Si le champ n'est pas défini, Studio lit l'entrée comme un `chart`. |
+| `description` | non | Une ou deux phrases pour le responsable de la mission |
+| `default_visible` | non | La visibilité avant le choix du responsable de la mission. Si le champ n'est pas défini, l'élément est visible. |
+
+`data`, `layout` et `visualization` sont facultatifs. Une entrée du catalogue n'en a pas besoin. Le SDK n'envoie pas un champ non défini : un enregistrement sans les champs du catalogue ne change donc pas.
+
+Une entrée désigne un élément du document `Dashboard` d'exécution que renvoie votre gestionnaire de surface :
+
+- `dashboards[].surface` désigne la surface dont le document `Dashboard` porte l'élément : `mission.analytics` (la valeur par défaut) ou `job.analytics`. Pour lister un élément sur les deux surfaces, déclarez-le dans deux tableaux de bord.
+- L'`id` du widget est égal à l'id de l'élément d'exécution. `kind` indique où Studio cherche cet id :
+
+| `kind` | Élément d'exécution |
+| --- | --- |
+| `chart` | `widgets[].id` |
+| `table` | `datasets[].id` |
+| `metric` | `datasets[].metrics[].id` |
+
+Cet exemple est une version courte du catalogue d'Aidan, l'agent d'entretien. Les deux surfaces renvoient le même document `Dashboard` : les deux tableaux de bord listent donc les mêmes éléments.
+
+```python
+INSIGHTS = [
+    # Graphiques : ids des widgets[] du Dashboard d'exécution.
+    {"id": "sessions-heatmap", "title": "Sessions per campaign per day", "kind": "chart"},
+    {"id": "session_start_heatmap", "title": "Sessions by day and hour", "kind": "chart"},
+    # costsTable affiche un tableau, mais il est dans widgets[] : son kind est chart.
+    {"id": "costsTable", "title": "Costs (USD)", "kind": "chart"},
+    # Tableaux : ids de datasets[].
+    {"id": "campaign_progress", "title": "Campaign progress", "kind": "table"},
+    # Le même id qu'un graphique ci-dessus. C'est correct, car le kind est différent.
+    {"id": "session_start_heatmap", "title": "Sessions by day and hour", "kind": "table"},
+    # Indicateurs : ids de datasets[].metrics[].
+    {"id": "sessions", "title": "Sessions", "kind": "metric"},
+    {
+        "id": "avg_duration",
+        "title": "Avg duration",
+        "kind": "metric",
+        "description": "Average duration of one interview session.",
+        "default_visible": False,
+    },
+]
+
+registration = build_v2_agent_registration(
+    # ... agent_slug, display_name, surfaces, actions, datasets comme à l'étape 1
+    dashboards=[
+        {
+            "id": "agent_interviewer.mission.analytics",
+            "label": "Campaign analytics",
+            "surface": "mission.analytics",
+            "widgets": INSIGHTS,
+        },
+        {
+            "id": "agent_interviewer.job.analytics",
+            "label": "Job analytics",
+            "surface": "job.analytics",
+            "widgets": INSIGHTS,
+        },
+    ],
+)
+```
+
+- Les ids sont des clés stables. Gardez l'id quand vous changez un titre ou une spécification. Studio enregistre le choix du responsable de la mission sous la surface, le `kind` et l'id.
+- Un élément d'exécution sans entrée dans le catalogue reste visible. Un agent qui ne déclare pas de catalogue garde le comportement actuel.
+- Ajoutez un test qui compare les paires `(kind, id)` déclarées avec les ids de votre document `Dashboard` d'exécution, pour que les deux listes restent égales.
+
+:::warning[Mise à niveau vers 1.14.0 : les ids en double échouent]
+À partir de Supervaizer SDK 1.14.0, `build_v2_agent_registration` refuse :
+
+- Deux tableaux de bord avec le même `id` dans un enregistrement.
+- Deux widgets avec le même `kind` et le même `id` dans un tableau de bord. Un widget sans `kind` compte comme `chart` : `{"id": "rows"}` et `{"id": "rows", "kind": "chart"}` sont donc un doublon.
+
+- Deux widgets avec la même surface, le même `kind` et le même `id` dans deux tableaux de bord. Studio enregistre le choix par surface, `kind` et id.
+
+L'erreur est une erreur de validation, par exemple `Duplicate dashboard 'overview' widget id 'chart:rows'` ou `Duplicate catalog id 'hello_world.job.analytics:chart:rows'`. Le même id sur une autre surface, ou avec un autre `kind`, est correct.
+
+Voir [Nouveautés](./whats-new.mdx) pour les changements de chaque version du SDK.
+:::
+
 ## Étape 2 : renvoyer le document Dashboard {#step-2-return-the-dashboard-document}
 
 ```json
@@ -192,6 +283,18 @@ Un widget est un graphique. Studio affiche les widgets dont le `visualization.ty
 :::tip[Graphiques vides]
 Une carte de chaleur sans données associe chaque cellule à la couleur médiane. Donnez à l'échelle de couleurs un domaine qui inclut zéro, et ajoutez une couche de texte qui indique _No available data_.
 :::
+
+#### Tableaux croisés {#pivot-tables}
+
+Studio affiche une spécification de « tableau de texte » comme un tableau croisé HTML, et non comme un graphique Vega. Studio reconnaît cette forme :
+
+- Un `layer` qui contient seulement des marques `rect` et `text`.
+- Des champs `x` et `y` discrets.
+- Un champ de texte dans `encoding.text.field`.
+
+Le tableau a les valeurs de `x` comme en-têtes de colonne et les valeurs de `y` comme libellés de ligne. Les nombres sont alignés à droite, les zéros sont atténués, et les libellés de ligne restent visibles pendant le défilement. Studio utilise son propre thème en mode clair et en mode sombre.
+
+Pour afficher une ligne Total, donnez à la couleur du `rect` une condition de la forme `datum.<field> === <value>`, par exemple `datum.row_order === 0`. Studio affiche la ligne correspondante en gras comme ligne Total. Pour cette forme, Studio ignore les couleurs, `autosize`, `height` et `axis` de la spécification : vous pouvez donc les supprimer. C'est une fonction de Studio. Elle ne nécessite pas de changement du SDK.
 
 ## Étape 3 : répondre à la requête du jeu de données {#step-3-answer-the-dataset-query}
 
