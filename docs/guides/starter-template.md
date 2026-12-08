@@ -10,7 +10,7 @@ import TabItem from '@theme/TabItem';
 
 # Starter template and readiness check
 
-The template is a working agent that already meets the eight requirements of the [I already have an agent](./make-your-agent-supervaize-ready) guide. It requires Python 3.12 or later and Supervaizer 1.13.0 or later.
+The template is a working agent that already meets the eight requirements of the [I already have an agent](./make-your-agent-supervaize-ready) guide. It requires Python 3.12 or later and Supervaizer 2.0.0 or later.
 
 **[Get the template on GitHub](https://github.com/supervaize/supervaize-agent-template)**: select **Use this template** to make your own copy, or clone it (code in English, README in English and French).
 

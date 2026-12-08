@@ -39,7 +39,7 @@ Your agent runs on your machine (or on a server). Supervaizer wraps it and prese
 mkdir my-agent && cd my-agent
 python3 -m venv .venv
 source .venv/bin/activate
-pip install "supervaizer>=1.13.0"
+pip install "supervaizer>=2.0.0"
 ```
 
 </TabItem>
@@ -49,7 +49,7 @@ pip install "supervaizer>=1.13.0"
 mkdir my-agent && cd my-agent
 python3 -m venv .venv
 source .venv/bin/activate
-pip install "supervaizer>=1.13.0"
+pip install "supervaizer>=2.0.0"
 ```
 
 </TabItem>
@@ -59,7 +59,7 @@ pip install "supervaizer>=1.13.0"
 mkdir my-agent; cd my-agent
 py -m venv .venv
 .\.venv\Scripts\Activate.ps1
-pip install "supervaizer>=1.13.0"
+pip install "supervaizer>=2.0.0"
 ```
 
 </TabItem>

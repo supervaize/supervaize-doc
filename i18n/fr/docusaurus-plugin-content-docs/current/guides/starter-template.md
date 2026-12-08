@@ -10,7 +10,7 @@ import TabItem from '@theme/TabItem';
 
 # Modèle de départ et script de vérification
 
-Le modèle est un agent qui fonctionne et respecte déjà les huit exigences du guide [J'ai déjà un agent](./make-your-agent-supervaize-ready). Il nécessite Python 3.12 ou ultérieur et Supervaizer 1.13.0 ou ultérieur.
+Le modèle est un agent qui fonctionne et respecte déjà les huit exigences du guide [J'ai déjà un agent](./make-your-agent-supervaize-ready). Il nécessite Python 3.12 ou ultérieur et Supervaizer 2.0.0 ou ultérieur.
 
 **[Récupérer le modèle sur GitHub](https://github.com/supervaize/supervaize-agent-template)** : choisissez **Use this template** pour créer votre propre copie, ou clonez-le (code en anglais, README en français et en anglais).
 
