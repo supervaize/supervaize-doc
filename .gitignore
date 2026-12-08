@@ -84,3 +84,9 @@ yarn-error.log*
 
 .vscode
 .gitnexus
+
+# Supervaizer SDK docs (fetched at build time; see SUPERVAIZER_VERSION)
+docs/supervaizer-controller/ref/**
+!docs/supervaizer-controller/ref/.gitkeep
+docs/supervaizer-controller/model_reference/**
+!docs/supervaizer-controller/model_reference/.gitkeep
