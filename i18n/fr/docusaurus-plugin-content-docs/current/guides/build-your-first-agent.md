@@ -83,37 +83,34 @@ Ouvrez ensuite une **nouvelle** fenêtre de Terminal et vérifiez avec `claude -
 
 Le [modèle de départ](./starter-template) est un agent qui respecte déjà toutes les exigences de Supervaize : Claude Code n'aura qu'à y mettre la logique de votre agent.
 
-1. Récupérez le modèle depuis [son dépôt GitHub](https://github.com/supervaize/supervaize-agent-template) : lancez `git clone https://github.com/supervaize/supervaize-agent-template.git`, ou choisissez **Code**, puis **Download ZIP**, et décompressez-le où vous voulez (le dossier s'appelle alors `supervaize-agent-template-main`).
+1. Récupérez le modèle depuis [son dépôt GitHub](https://github.com/supervaize/supervaize-agent-template) : lancez `git clone https://github.com/supervaize/supervaize-agent-template.git`, ou choisissez [Télécharger le ZIP](https://github.com/supervaize/supervaize-agent-template/archive/refs/heads/main.zip), et décompressez-le où vous voulez (le dossier s'appelle alors `supervaize-agent-template-main`).
 2. Dans le Terminal, placez-vous dans son dossier et préparez Python :
 
 <Tabs groupId="os">
 <TabItem value="mac" label="Mac">
 
 ```bash
-cd supervaize-agent-template
 python3 -m venv .venv
 source .venv/bin/activate
-pip install supervaizer pytest
+python -m pip install -e '.[dev]'
 ```
 
 </TabItem>
 <TabItem value="linux" label="Linux">
 
 ```bash
-cd supervaize-agent-template
 python3 -m venv .venv
 source .venv/bin/activate
-pip install supervaizer pytest
+python -m pip install -e '.[dev]'
 ```
 
 </TabItem>
 <TabItem value="windows" label="Windows (PowerShell)">
 
 ```powershell
-cd supervaize-agent-template
 py -m venv .venv
 .\.venv\Scripts\Activate.ps1
-pip install supervaizer pytest
+python -m pip install -e '.[dev]'
 ```
 
 </TabItem>
@@ -144,10 +141,11 @@ Ce dossier contient un modèle d'agent Supervaize. Transforme-le en agent de vei
 - Formulaire de lancement : l'adresse d'un flux RSS et le nombre d'articles (5 par défaut).
 - Mission : suivre l'actualité d'un secteur. Job : une lecture du flux.
   Case : un article. Étapes : lire l'article, le résumer en deux phrases, avec le coût de chaque étape.
-- Le résumé utilise <votre fournisseur d'IA>. La clé est un paramètre secret AI_API_KEY,
-  jamais dans le code ni dans le formulaire.
+- Le résumé utilise <votre fournisseur d'IA>. Déclare AI_API_KEY comme paramètre
+  secret obligatoire. Active encrypted_job_parameters=True, puis passe la valeur
+  de request.agent_parameters au client d'IA de ce job.
 - Garde la validation humaine à la fin du job.
-Modifie agent.py et le formulaire dans controller.py, mets à jour les tests,
+Modifie agent.py, controller.py et supervaizer_control.py, mets à jour les tests,
 lance-les, et explique-moi ce que tu as changé.
 ```
 
@@ -162,10 +160,11 @@ Pour un autre agent, gardez la même structure de message : ce que l'agent reço
 Dans un **deuxième** Terminal ouvert dans le même dossier (avec l'environnement Python activé, comme à l'étape 2), lancez :
 
 ```bash
+python -m pytest -q
 supervaizer start --local
 ```
 
-Ouvrez **http://127.0.0.1:8000/manage/** dans votre navigateur : vous voyez votre formulaire et vous pouvez lancer un job. Si quelque chose ne va pas, décrivez-le à Claude Code (« le résumé est vide pour ce flux »), puis relancez.
+Les tests vérifient les actions v2. Pour appeler le contrôleur en cours d'exécution, utilisez `/a2a`. Simulez le fournisseur d'IA dans les tests pour éviter les appels payants.
 
 ## 6. Brancher l'agent à Studio
 
@@ -176,6 +175,8 @@ Branche maintenant l'agent à Supervaize Studio pour que je puisse le tester.
 ```
 
 Avec la skill, Claude Code lance `supervaizer login` (une page Studio s'ouvre : connectez-vous et approuvez), puis démarre l'agent avec une adresse publique. Si vous préférez faire ces commandes vous-même, suivez les étapes 4 à 6 du [guide express](./express-guide).
+
+Pour recevoir la clé de l'espace de travail au lancement du job, configurez une clé privée persistante sur l'hôte et réenregistrez le contrôleur après avoir activé la fonctionnalité. Suivez le [guide des paramètres chiffrés](/docs/supervaizer-controller/parameters).
 
 ## 7. Lancer votre premier job
 
@@ -203,4 +204,4 @@ Vous avez créé et branché votre premier agent. Il se lance en un clic, et cha
 - **Changez de mission** : décrivez une autre tâche à Claude Code en gardant la structure de l'étape 4.
 - **Vous avez déjà un workflow n8n ?** Il se branche à Studio sans code : voir [J'ai déjà un agent](./make-your-agent-supervaize-ready).
 
-*Écrit pour Supervaizer 1.11.1, avec les libellés de Studio de novembre 2026.*
+*Écrit pour Supervaizer 2.0.0, avec les libellés de Studio de décembre 2026.*

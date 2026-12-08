@@ -25,14 +25,14 @@ The mission page has the same dashboard for all the jobs of the mission, with on
 ![The mission dashboard of the Hello World agent: a filter, a chart, KPI cards and a table](/img/controller/mission-analytics.png)
 
 :::info[Working example]
-The [Hello World example](https://github.com/supervaize/supervaize_hello_world) implements both surfaces in `agent_dashboard.py`.
+The [Hello World example](https://github.com/runwaize/supervaize_hello_world) implements both surfaces in `agent_dashboard.py`.
 :::
 
 <SkillTip prompt="Add an analytics dashboard to the jobs of this agent." />
 
 ## How it works
 
-1. The agent declares its **datasets** and the surface in the v2 registration.
+1. The agent declares its **datasets** and the surface in the registration.
 2. Studio loads the surface. For `job.analytics` the request carries the `job_id`, and `input` holds the job's start fields.
 3. The agent returns a `Dashboard` document: datasets, controls and widgets.
 4. For each dataset, Studio invokes the `dataset.<id>.query` action and reads the rows.
@@ -43,7 +43,7 @@ The agent sends data and declarative chart specifications only. It sends no HTML
 ## Step 1: declare the datasets and the surface
 
 ```python
-registration = build_v2_agent_registration(
+registration = build_agent_registration(
     agent_slug="hello-world-ai-agent",
     display_name="Hello World AI Agent",
     a2ui_catalog_version="hello-world.0",
@@ -65,33 +65,102 @@ The SDK derives the action `dataset.hello_cases.query` with `mutating=False`. Re
 
 ```python
 for surface in ("mission.analytics", "job.analytics"):
-    server.register_v2_surface(surface, handle_surface, agent_slug=agent.slug)
-server.register_v2_action("dataset.hello_cases.query", handle_action, agent_slug=agent.slug)
-```
-
-A dataset also takes `auto_surface=True` for a generated table surface, and a `scope` of `workspace`, `mission` or `job`.
-
-You can also declare a dashboard in the registration. Its widgets point to a dataset:
-
-```python
-dashboards=[
-    {
-        "id": "overview",
-        "label": "Overview",
-        "surface": "mission.analytics",  # the default
-        "widgets": [
-            {
-                "id": "by_city",
-                "title": "Cases by city",
-                "data": {"mode": "ref", "datasetId": "hello_cases"},
-                "visualization": {"type": "vega-lite", "spec": {"mark": "bar", "encoding": {"x": {"field": "city", "type": "nominal"}}}},
-            }
-        ],
-    }
-]
+    server.register_surface(surface, handle_surface, agent_slug=agent.slug)
+server.register_action("dataset.hello_cases.query", handle_action, agent_slug=agent.slug)
 ```
 
 Studio shows the Job Analytics section only when `job.analytics` is in the registration. A new surface or action changes the grant scopes, so the workspace must accept the agent grant again.
+
+### Declare the graph and metric catalog
+
+:::info[Graph and metric catalog]
+This catalog is part of the Supervaizer 2.0.0 registration contract (first shipped in SDK 1.14.0).
+:::
+
+The widgets of the declared dashboards are the catalog of the graphs, tables and metrics that your agent can send. Studio shows this catalog in the mission details. The mission manager shows or hides each item for the mission. Studio keeps that choice. The agent only declares what is available. See [Mission insights](../supervaize-fleet/features/mission-management.mdx#choose-the-insights-of-an-agent) for the Studio side.
+
+A catalog entry is one item of `dashboards[].widgets[]`:
+
+| Field | Required | Meaning |
+| --- | --- | --- |
+| `id` | yes | The id of the item in the runtime `Dashboard` document |
+| `title` | yes | The name that the mission manager sees |
+| `kind` | no | `chart`, `table` or `metric`. When it is not set, Studio reads the entry as a `chart`. |
+| `description` | no | One or two sentences for the mission manager |
+| `default_visible` | no | The visibility before the mission manager makes a choice. When it is not set, the item is visible. |
+
+`data`, `layout` and `visualization` are optional. A catalog entry does not need them. The SDK does not send a field that is not set, so a registration without the catalog fields does not change.
+
+An entry points to one item of the runtime `Dashboard` document that your surface handler returns:
+
+- `dashboards[].surface` names the surface whose `Dashboard` document carries the item: `mission.analytics` (the default) or `job.analytics`. To list an item on the two surfaces, declare it in two dashboards.
+- The widget `id` is equal to the id of the runtime item. `kind` selects where Studio finds that id:
+
+| `kind` | Runtime item |
+| --- | --- |
+| `chart` | `widgets[].id` |
+| `table` | `datasets[].id` |
+| `metric` | `datasets[].metrics[].id` |
+
+This example is a short version of the catalog of Aidan, the interview agent. Both surfaces return the same `Dashboard` document, so the two dashboards list the same items:
+
+```python
+INSIGHTS = [
+    # Charts: ids from the widgets[] of the runtime Dashboard.
+    {"id": "sessions-heatmap", "title": "Sessions per campaign per day", "kind": "chart"},
+    {"id": "session_start_heatmap", "title": "Sessions by day and hour", "kind": "chart"},
+    # costsTable shows a table, but it is in widgets[], so its kind is chart.
+    {"id": "costsTable", "title": "Costs (USD)", "kind": "chart"},
+    # Tables: ids from datasets[].
+    {"id": "campaign_progress", "title": "Campaign progress", "kind": "table"},
+    # The same id as a chart above. This is correct because the kind is different.
+    {"id": "session_start_heatmap", "title": "Sessions by day and hour", "kind": "table"},
+    # Metrics: ids from datasets[].metrics[].
+    {"id": "sessions", "title": "Sessions", "kind": "metric"},
+    {
+        "id": "avg_duration",
+        "title": "Avg duration",
+        "kind": "metric",
+        "description": "Average duration of one interview session.",
+        "default_visible": False,
+    },
+]
+
+registration = build_agent_registration(
+    # ... agent_slug, display_name, surfaces, actions, datasets as in Step 1
+    dashboards=[
+        {
+            "id": "agent_interviewer.mission.analytics",
+            "label": "Campaign analytics",
+            "surface": "mission.analytics",
+            "widgets": INSIGHTS,
+        },
+        {
+            "id": "agent_interviewer.job.analytics",
+            "label": "Job analytics",
+            "surface": "job.analytics",
+            "widgets": INSIGHTS,
+        },
+    ],
+)
+```
+
+- Ids are stable keys. Keep the id when you change a title or a spec. Studio keeps the choice of the mission manager under the surface, the `kind` and the id.
+- A runtime item that has no catalog entry stays visible. An agent that declares no catalog keeps the current behavior.
+- Add a test that compares the declared `(kind, id)` pairs with the ids of your runtime `Dashboard` document, so that the two lists stay equal.
+
+:::warning[Duplicate catalog ids fail registration]
+`build_agent_registration` rejects:
+
+- Two dashboards with the same `id` in one registration.
+- Two widgets with the same `kind` and the same `id` in one dashboard. A widget without `kind` counts as `chart`, so `{"id": "rows"}` and `{"id": "rows", "kind": "chart"}` are a duplicate.
+
+- Two widgets with the same surface, the same `kind` and the same `id` in two dashboards. Studio stores the choice by surface, `kind` and id.
+
+The error is a validation error, for example `Duplicate dashboard 'overview' widget id 'chart:rows'` or `Duplicate catalog id 'hello_world.job.analytics:chart:rows'`. The same id on a different surface, or with a different `kind`, is correct.
+
+See [What's new](./whats-new.mdx) for the changes of each SDK release.
+:::
 
 ## Step 2: return the Dashboard document
 
@@ -185,13 +254,25 @@ A widget is one chart. Studio renders widgets whose `visualization.type` is `veg
 ```
 
 - `data.datasetId` names the dataset whose rows fill the chart. Studio injects the rows as the Vega-Lite `data.values`.
-- In place of a dataset reference, a widget can hold inline rows: `"data": {"mode": "inline", "values": [...]}`.
+- `data.values` can hold inline rows in place of a dataset reference.
 - `layout.w` and `layout.h` size the widget on a 12-column grid. `x` and `y` are optional.
 - Any Vega-Lite mark works: bars, lines, points, heatmaps (`rect`), layered charts.
 
 :::tip[Empty charts]
 A heatmap with no data maps every cell to the middle color. Give the color scale a domain that includes zero, and add a text layer that says _No available data_.
 :::
+
+#### Pivot tables
+
+Studio shows a "text table" spec as an HTML pivot table, not as a Vega chart. Studio finds this shape:
+
+- A `layer` that has only `rect` and `text` marks.
+- Discrete `x` and `y` fields.
+- A text field in `encoding.text.field`.
+
+The table has the `x` values as column headers and the `y` values as row labels. Numbers are aligned on the right, zeros are muted, and the row labels stay visible when you scroll. Studio uses its own theme in light and dark mode.
+
+To show a Total row, give the `rect` color a condition of the form `datum.<field> === <value>`, for example `datum.row_order === 0`. Studio shows the matching row in bold as the Total row. For this shape, Studio ignores the colors, `autosize`, `height` and `axis` of the spec, so you can remove them. This is a Studio feature. It does not need an SDK change.
 
 ## Step 3: answer the dataset query
 
@@ -244,5 +325,5 @@ A job dashboard should cover the whole job by default. If your mission dashboard
 ## Reference
 
 - [Job Configurator (Configure screen)](job-configurator)
-- [Supervaizer v2 guide](https://github.com/supervaize/supervaizer/blob/main/docs/2026_05_SUPERVAIZER_v2.md): datasets, dashboards and surfaces.
+- [Supervaizer guide](https://github.com/supervaize/supervaizer/blob/main/docs/2026_05_SUPERVAIZER.md): datasets, dashboards and surfaces.
 - [Vega-Lite documentation](https://vega.github.io/vega-lite/docs/)

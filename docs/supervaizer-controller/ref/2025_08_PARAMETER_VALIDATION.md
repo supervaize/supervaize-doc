@@ -3,7 +3,13 @@
 > **Created:** 2025-08-12
 > **Updated:** 2026-09-25
 
-> **Legacy.** These endpoints validate v1 `AgentMethod` fields and agent `Parameter` values on request. Supervaizer v2 agents validate inside their `job.start` surface and action handlers instead (see [2026_05_SUPERVAIZER_v2.md](2026_05_SUPERVAIZER_v2.md)).
+:::warning
+
+This page covers the 1.x API. 1.x is still supported. For 2.0, see [Upgrade to 2.0](/docs/supervaizer-controller/upgrade-to-2-0).
+
+:::
+
+These endpoints validate v1 `AgentMethod` fields and agent `Parameter` values on request. Supervaizer 2.0 agents validate inside their `job.start` surface and action handlers instead (see [2026_05_SUPERVAIZER.md](2026_05_SUPERVAIZER.md)).
 
 ## Two Parameter Kinds
 
@@ -83,6 +89,3 @@ method.validate_method_fields({"company_name": "Google"})
 ```
 
 Both return the same `valid` / `errors` / `invalid_*` structure as the endpoints.
-
-
-*Uploaded on 2026-11-06 15:07:19*

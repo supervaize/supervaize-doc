@@ -19,15 +19,6 @@ If startup reports `Studio-registered Supervaizer v2 A2A requires workspace auth
 
 If fetching the JWKS URL returns `404`, use the Django API origin and the `/w/<workspace-slug>/api/v1/workspace-agent-grants/jwks/` route. The production issuer is `https://studio.supervaize.com`; the production API origin is `https://app.supervaize.com`. The JWKS route and controller-event route share the workspace prefix but have separate endpoints.
 
-### `/a2a` answers the JSON-RPC error `-32030`
-
-The controller refused the workspace authorization of the call. Read `error.data.code` in the answer.
-
-| Code | Cause | What to do |
-| --- | --- | --- |
-| `workspace_authorization_not_configured` | The controller has no `SUPERVAIZER_WORKSPACE_AUTH_*` settings | Set the three variables of the section above, then restart the controller |
-| `workspace_authorization_missing` | The call has no workspace authorization header | Let Studio make the call. For a test on your computer, use `supervaizer start --local` |
-
 ### **Unknown command: supervaizer **
 
 Make sure you virtual environment is active.
@@ -39,19 +30,6 @@ ERROR | ❌ Error sending event SERVER_REGISTER : Client error '403 Forbidden' f
 ```
 
 The `workspace` request header and `/w/<slug>/` URL path come from `SUPERVAIZE_WORKSPACE_ID`. Confirm it is the exact slug of an active Studio workspace, and that the user who owns `SUPERVAIZE_API_KEY` belongs to that workspace and still has Developer access. Also confirm the workspace subscription is active and that `SUPERVAIZE_API_URL` matches the environment where the key was created. If Studio's response body says `Subscription required`, ask a workspace administrator to check the subscription. Never send the API key in a support message.
-
-`supervaizer login` writes the workspace slug, the API address and the key together, from the same Studio. Run it again when you are not sure that these three values agree. See the [Quickstart](quickstart#login).
-
-### **`supervaizer login` does not complete**
-
-| Message | Cause | What to do |
-| --- | --- | --- |
-| `This Studio does not support supervaizer login` | The Studio at `--api-url` does not have the login | Check the address. If it is correct, create the key on the **Developer** page of Studio |
-| `The code expired before the approval` | The approval came more than 15 minutes after the start | Run `supervaizer login` again |
-| `The request was denied in Studio` | Someone selected **Deny** on the approval page | Run `supervaizer login` again and approve it yourself |
-| `Too many login requests` | Too many logins started from your network address | Wait some minutes, then try again |
-| The page says `This code is not valid` | The code is unknown, expired or already used | Run `supervaizer login` again and open the new address |
-| The page shows no **Approve** button | Your account has no workspace with Developer access | Ask an admin of the workspace to approve, or to give you Developer access |
 
 ### **HTTP 400: invalid server.register details**
 
@@ -69,7 +47,7 @@ If an API key appeared in logs or a support message, rotate both the Studio work
 
 ### **Port already in use**
 
-Start the server on a different port: `supervaizer start --port 8010`, or set `SUPERVAIZER_PORT=8010`.
+Change the port: `sv_server.launch(host="0.0.0.0", port=8010)`.
 
 ## Environment Configuration
 
@@ -121,7 +99,7 @@ export SUPERVAIZE_API_URL=https://app.supervaize.com
 
 If you're still experiencing issues:
 
-1. Check the [Supervaizer Controller GitHub repository](https://github.com/supervaize/supervaizer) for known issues
-2. Review the [REST API reference](ref/2025_08_REST_API.md) for detailed endpoint information
-3. Check the [CLI documentation](ref/2025_08_CLI.md) for command-line troubleshooting options
+1. Check the [Supervaizer Controller GitHub repository](https://github.com/runwaize/supervaizer) for known issues
+2. Review the [REST API reference](ref/2025_08_REST_API) for detailed endpoint information
+3. Check the [CLI documentation](ref/2025_08_CLI) for command-line troubleshooting options
 4. Ensure you're using the latest version of the Supervaizer package

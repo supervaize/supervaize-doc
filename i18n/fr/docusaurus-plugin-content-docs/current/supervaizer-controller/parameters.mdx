@@ -22,30 +22,34 @@ Un **paramètre** est un réglage dont votre agent a besoin et que l'espace de t
 
 ## Déclarer les paramètres {#declare-the-parameters}
 
+Avec Supervaizer 2.0.0, déclarez les paramètres de l'agent, incluez `job.start` dans l'enregistrement et activez `encrypted_job_parameters=True`.
+
 ```python
-from supervaizer import Agent, Parameter, ParametersSetup
+from supervaizer import Agent, Parameter, ParametersSetup, build_agent_registration
 
 parameters = ParametersSetup.from_list([
     Parameter(
         name="OPENAI_API_KEY",
         description="API key the agent uses to call the model",
-        is_environment=True,
         is_secret=True,
         is_required=True,
     ),
-    Parameter(
-        name="MODEL_NAME",
-        description="Model used for the research step",
-        is_environment=True,
-    ),
 ])
+
+registration = build_agent_registration(
+    agent_slug="my-agent",
+    display_name="My Agent",
+    a2ui_catalog_version="my-agent-ui.1",
+    actions=["job.start"],
+    encrypted_job_parameters=True,
+)
 
 agent = Agent(
     name="My Agent",
     version="0.1.0",
     description="Describe what your agent does.",
     parameters_setup=parameters,
-    supervaizer_v2_registration=registration,
+    registration=registration,
 )
 ```
 
@@ -55,22 +59,36 @@ agent = Agent(
 | `description` | Le texte que Studio affiche à côté du champ de saisie. |
 | `is_secret` | Studio masque la valeur une fois qu'elle est enregistrée. |
 | `is_required` | Marque le paramètre comme obligatoire dans Studio. |
-| `is_environment` | Le contrôleur place aussi la valeur dans `os.environ[name]`. |
 
-Tant qu'un administrateur n'a pas enregistré les paramètres, Studio affiche l'agent comme **Pending Setup**.
+Configurez `SUPERVAIZER_PRIVATE_KEY` sur l'hôte avec une clé RSA privée persistante au format PEM. Toutes les instances du contrôleur doivent utiliser la même clé. Réenregistrez le contrôleur après avoir activé l'envoi chiffré ou changé la clé.
+
+Dans une version de Studio qui prend en charge les paramètres chiffrés, un administrateur de l'espace de travail renseigne la clé sur la page de l'agent. Studio affiche **Pending Setup** tant qu'un paramètre obligatoire manque.
 
 ## Lire les valeurs {#read-the-values}
 
-Le contrôleur obtient les valeurs auprès de Studio à son démarrage, une fois qu'un administrateur a configuré l'agent. Studio les envoie chiffrées. Après qu'un administrateur a modifié une valeur, redémarrez le contrôleur.
+Studio chiffre les valeurs configurées avec la clé publique enregistrée et les envoie à chaque `job.start`. Supervaizer vérifie l'autorisation de l'espace de travail et déchiffre les valeurs pour ce job. Après une modification dans Studio, le prochain job reçoit les nouvelles valeurs.
+
+Chaque valeur de `request.agent_parameters` est un `SecretStr`. Transmettez sa valeur au worker ou au client du job. Lisez-la dans l'action au moment où vous en avez besoin, sans la copier dans une constante de module.
 
 ```python
-import os
+from supervaizer import ActionRequest, ActionResult
 
-api_key = os.environ["OPENAI_API_KEY"]             # avec is_environment=True
-model = agent.parameters_setup.value("MODEL_NAME")  # fonctionne pour tous les paramètres
+def start(request: ActionRequest) -> ActionResult:
+    secret = request.agent_parameters.get("OPENAI_API_KEY")
+    if secret is None:
+        return ActionResult(
+            status="error",
+            errors=[{
+                "code": "provider_key_missing",
+                "message": "Set OPENAI_API_KEY in Studio.",
+            }],
+        )
+    return start_worker(request, api_key=secret.get_secret_value())
+
+server.register_action("job.start", start, agent_slug="my-agent")
 ```
 
-Lisez la valeur au moment où vous en avez besoin, à l'intérieur de votre action. Ne la copiez pas dans une constante de module à l'import : le contrôleur charge les valeurs après son démarrage.
+Les paramètres sont propres au job. Pour les tests en mode local, injectez une valeur de test ou simulez le client. Ce mode ne reçoit pas les paramètres chiffrés de Studio.
 
 ## Règles {#rules}
 
@@ -82,10 +100,11 @@ Lisez la valeur au moment où vous en avez besoin, à l'intérieur de votre acti
 
 - [ ] Chaque paramètre a une `description` qui permet à un administrateur d'agir.
 - [ ] Les secrets ont `is_secret=True`.
-- [ ] Le code lit les valeurs au moment de leur utilisation.
+- [ ] Le contrôleur annonce la prise en charge des paramètres chiffrés et dispose d'une clé privée persistante.
+- [ ] Chaque job lit ses paramètres dans `request.agent_parameters`.
 - [ ] Aucun secret n'atteint Studio dans un résultat.
 
 ## Référence {#reference}
 
-- Hello World : [`supervaizer_control.py`](https://github.com/supervaize/supervaize_hello_world/blob/main/supervaizer_control.py) déclare un paramètre et un secret.
+- [Paramètres Studio au lancement d'un job](ref/2026_05_SUPERVAIZER.md#studio-parameters-at-job-start) dans le contrat SDK.
 - [Référence des modèles](model_reference/model_core) : `Parameter` et `ParametersSetup`.

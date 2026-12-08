@@ -38,7 +38,7 @@ Human input is a status, not a special kind of step.
 ## 1. Declare the surface and the action
 
 ```python
-registration = build_v2_agent_registration(
+registration = build_agent_registration(
     agent_slug="my-agent",
     display_name="My Agent",
     a2ui_catalog_version="my-agent-ui.1",
@@ -87,8 +87,8 @@ Set the job `status` to `awaiting` while a case waits. The fields use the [field
 Studio calls the surface with the `case_id` and the `step_id` of the waiting step.
 
 ```python
-@sv_server.v2_surface("case.step.awaiting", agent_slug=agent.slug)
-def awaiting_form(request: V2SurfaceRequest) -> dict:
+@sv_server.surface("case.step.awaiting", agent_slug=agent.slug)
+def awaiting_form(request: SurfaceRequest) -> dict:
     return {
         "surface": request.surface,
         "document": {
@@ -110,8 +110,8 @@ Show the person what they decide on. Put the draft, the amount or the recipient 
 ## 4. Handle the answer
 
 ```python
-@sv_server.v2_action("step.awaiting.submit", agent_slug=agent.slug)
-def submit_answer(request: V2ActionRequest) -> dict:
+@sv_server.action("step.awaiting.submit", agent_slug=agent.slug)
+def submit_answer(request: ActionRequest) -> dict:
     job_state = JOBS[request.job_id]
     for case in job_state["cases"]:
         if case["id"] == request.case_id:
@@ -160,7 +160,7 @@ To show the stored file as an output, put its `file_id` in the output of a step:
  "media_type": "text/markdown", "storage": "studio", "file_id": "<studio file id>"}
 ```
 
-Studio serves this output from its own storage. It does not call your `artifact.get` action. See the [SDK guide](ref/2026_05_SUPERVAIZER_v2.md).
+Studio serves this output from its own storage. It does not call your `artifact.get` action. See the [SDK guide](ref/2026_05_SUPERVAIZER.md).
 
 ### Let the person change the answer
 
@@ -168,17 +168,17 @@ Add `"reopenable": true` to the `awaiting` object. Studio then lets the operator
 
 ### Review a document
 
-For a text that a person reads and corrects, the surface can return a `DocumentReview` document in place of a `Form`. See the [SDK guide](https://github.com/supervaize/supervaizer/blob/main/docs/2026_05_SUPERVAIZER_v2.md#step).
+For a text that a person reads and corrects, the surface can return a `DocumentReview` document in place of a `Form`. See the [SDK guide](https://github.com/supervaize/supervaizer/blob/main/docs/2026_05_SUPERVAIZER.md#step).
 
 ## Checklist
 
 - [ ] `case.step.awaiting` is in `surfaces` and `step.awaiting.submit` is in `actions`.
-- [ ] The waiting step has `status: "awaiting"` and an `awaiting` object with `reason`, `surface` and `action`, and with `fields` for a form.
+- [ ] The waiting step has `status: "awaiting"` and an `awaiting` object with `reason`, `surface`, `action` and `fields`.
 - [ ] The form shows what the person decides on.
 - [ ] The submit action checks the values, completes the step and returns the job state.
 - [ ] A refusal has a defined result.
 
 ## Reference
 
-- Hello World: the review case in [`agent_v2.py`](https://github.com/supervaize/supervaize_hello_world/blob/main/agent_v2.py) and [`tests/test_hitl.py`](https://github.com/supervaize/supervaize_hello_world/blob/main/tests/test_hitl.py).
+- Hello World: the review case in [`agent_contract.py`](https://github.com/supervaize/supervaize_hello_world/blob/main/agent_contract.py) and [`tests/test_hitl.py`](https://github.com/supervaize/supervaize_hello_world/blob/main/tests/test_hitl.py).
 - To pause a step by a mission rule and not by your own logic, see [Guardrail controls](rule-checkpoints).

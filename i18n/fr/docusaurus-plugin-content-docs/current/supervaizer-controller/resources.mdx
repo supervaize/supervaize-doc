@@ -22,7 +22,7 @@ Des données qui n'appartiennent qu'à un seul job ne sont pas une ressource. Pl
 ## 1. Déclarer la ressource {#1-declare-the-resource}
 
 ```python
-registration = build_v2_agent_registration(
+registration = build_agent_registration(
     agent_slug="my-agent",
     display_name="My Agent",
     a2ui_catalog_version="my-agent-ui.1",
@@ -30,7 +30,7 @@ registration = build_v2_agent_registration(
     actions=[
         "job.start", "job.sync", "job.stop",
         # Une liste ne modifie pas l'état : dites-le, et Studio laisse les lecteurs la consulter.
-        V2ActionDefinition(id="resource.contacts.list", mutating=False, scope="workspace"),
+        ActionDefinition(id="resource.contacts.list", mutating=False, scope="workspace"),
     ],
     resources=[
         {
@@ -75,7 +75,7 @@ Enregistrez un seul gestionnaire pour les actions dérivées, et renvoyez un eff
 ```python
 CONTACT_ACTIONS = [f"resource.contacts.{op}" for op in ("list", "create", "update", "delete", "import")]
 
-def handle_contacts(request: V2ActionRequest) -> dict:
+def handle_contacts(request: ActionRequest) -> dict:
     workspace_id = request.workspace_authorization.workspace_id  # vérifié par le SDK
     store = contacts_of(workspace_id)
     data = request.input
@@ -107,7 +107,7 @@ def error(message: str) -> dict:
 
 
 for action in CONTACT_ACTIONS:
-    sv_server.register_v2_action(action, handle_contacts, agent_slug=agent.slug)
+    sv_server.register_action(action, handle_contacts, agent_slug=agent.slug)
 ```
 
 Chaque élément a besoin d'un `id` de type chaîne. Créez l'`id` côté agent et ignorez un `id` fourni avec une création.

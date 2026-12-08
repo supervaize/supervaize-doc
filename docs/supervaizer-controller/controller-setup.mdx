@@ -36,9 +36,9 @@ from supervaizer import (
     Account,
     Agent,
     Server,
-    V2ActionRequest,
-    V2SurfaceRequest,
-    build_v2_agent_registration,
+    ActionRequest,
+    SurfaceRequest,
+    build_agent_registration,
 )
 
 AGENT_NAME = "My Agent"
@@ -47,7 +47,7 @@ agent = Agent(
     name=AGENT_NAME,
     version="0.1.0",
     description="Describe what your agent does.",
-    supervaizer_v2_registration=build_v2_agent_registration(
+    registration=build_agent_registration(
         agent_slug="my-agent",  # must equal the slugified agent name
         display_name=AGENT_NAME,
         a2ui_catalog_version="my-agent-ui.1",  # change it when your surfaces change
@@ -65,7 +65,7 @@ account = Account(
 sv_server = Server(agents=[agent], supervisor_account=account)
 ```
 
-An action is job-scoped and changes state unless you say otherwise. Declare a read-only action with `V2ActionDefinition(id="...", mutating=False)`. Studio uses this to decide who may call it.
+An action is job-scoped and changes state unless you say otherwise. Declare a read-only action with `ActionDefinition(id="...", mutating=False)`. Studio uses this to decide who may call it.
 
 Add a `label` and a `description` to an action or a surface when Studio shows it as a button. Both are plain text, at most 300 characters. To describe a surface, pass `{"id": "job.analytics", "label": "Analytics", "description": "Charts of the job."}` in `surfaces`.
 
@@ -84,7 +84,7 @@ agent = Agent(
         "example_goals": ["Brief me on a market"],
     },
     full_description={"format": "markdown", "content": "# My Agent\n\nWhat it does and its limits."},
-    supervaizer_v2_registration=registration,
+    registration=registration,
 )
 ```
 
@@ -92,7 +92,7 @@ Studio shows `introduction` before any job exists. Studio shows `full_descriptio
 
 ### Allow scheduled starts
 
-Add `scheduled_start=True` to `build_v2_agent_registration` so that Studio can start the job on a schedule. The registration must declare `job.start`. Studio calls `job.start` with the same input as a manual start, and a stable `idempotency_key` for each occurrence. See [Scheduled start](ref/2026_10_SCHEDULED_START.md).
+Add `scheduled_start=True` to `build_agent_registration` so that Studio can start the job on a schedule. The registration must declare `job.start`. Studio calls `job.start` with the same input as a manual start, and a stable `idempotency_key` for each occurrence. See [Scheduled start](ref/2026_10_SCHEDULED_START.md).
 
 ## 3. Describe the start form {#fields}
 
@@ -101,8 +101,8 @@ When an operator starts a job, Studio loads the `job.start` surface and draws th
 ![The start form of the Hello World agent](/img/controller/job-start-form.png)
 
 ```python
-@sv_server.v2_surface("job.start", agent_slug=agent.slug)
-def job_start_form(request: V2SurfaceRequest) -> dict[str, Any]:
+@sv_server.surface("job.start", agent_slug=agent.slug)
+def job_start_form(request: SurfaceRequest) -> dict[str, Any]:
     return {
         "surface": request.surface,
         "document": {
@@ -161,14 +161,6 @@ The same field definition is used in every form: the start form, a [human-in-the
 | `depends_on` | Shows the field only when another field has one of the listed values: `{"field": "mode", "in": ["deep"]}`. |
 | `validation` | `min_length`, `max_length`, `pattern` for text; `min`, `max` for numbers; `min_items`, `max_items` for lists; `message` for the error text. |
 
-The SDK rejects a bad field definition in setup plans, waiting steps and resources:
-
-- A `validation` rule must fit the type: `min`, `max` for `integer`, `number`; `min_length`, `max_length`, `pattern` for `string`, `text`; `min_items`, `max_items` for `multi_select`, `list`.
-- `min_rows` needs `multiline: true`.
-- A `list` needs `item_fields`. An item field cannot be a `list`.
-- `options` are `{"value", "label"}` objects. A bare string is refused.
-- The values in `depends_on` are strings. Parent fields can chain.
-
 Studio checks the fields for the operator's comfort. Your action must check the values again.
 
 ## 4. Start the job and return the job state
@@ -176,8 +168,8 @@ Studio checks the fields for the operator's comfort. Your action must check the 
 The `job.start` action receives the form values in `request.input`. It runs your agent and returns the **job state**: the job, its cases and their steps.
 
 ```python
-@sv_server.v2_action("job.start", agent_slug=agent.slug)
-def start_job(request: V2ActionRequest) -> dict[str, Any]:
+@sv_server.action("job.start", agent_slug=agent.slug)
+def start_job(request: ActionRequest) -> dict[str, Any]:
     job_id = request.job_id or "local-job"
     if job_id in JOBS:  # Studio can send the same start again: never run it twice
         return started(JOBS[job_id])
@@ -228,8 +220,7 @@ def started(job_state: dict[str, Any]) -> dict[str, Any]:
 Three rules:
 
 - **Return the job state at the top level of the result.** Studio does not read cases from an effect.
-- **Make the start safe to repeat.** Studio sends the same `job_id` and `idempotency_key` again after an uncertain answer. A scheduled run has a new key for each occurrence. Return the first result for a repeated key.
-- **Refuse a reused key with other input.** Return `status: "error"` with `errors[0].code` set to `idempotency_conflict`.
+- **Make the start safe to repeat.** Studio sends the same `job_id` and `idempotency_key` again after an uncertain answer and for each scheduled run. Return the first result.
 - **Long work does not block the answer.** Return the cases as `pending` or `active`, run the work in the background, and let `job.sync` report the progress.
 
 ## 5. Sync and stop
@@ -237,8 +228,8 @@ Three rules:
 Studio calls `job.sync` to get the current state, and `job.stop` when an operator stops or completes the job.
 
 ```python
-@sv_server.v2_action("job.sync", agent_slug=agent.slug)
-def sync_job(request: V2ActionRequest) -> dict[str, Any]:
+@sv_server.action("job.sync", agent_slug=agent.slug)
+def sync_job(request: ActionRequest) -> dict[str, Any]:
     job_state = JOBS.get(request.job_id)
     result: dict[str, Any] = {"status": "ok", "effects": [{"type": "job.synced", "job_id": request.job_id}]}
     if job_state:
@@ -246,14 +237,14 @@ def sync_job(request: V2ActionRequest) -> dict[str, Any]:
     return result
 
 
-@sv_server.v2_action("job.stop", agent_slug=agent.slug)
-def stop_job(request: V2ActionRequest) -> dict[str, Any]:
+@sv_server.action("job.stop", agent_slug=agent.slug)
+def stop_job(request: ActionRequest) -> dict[str, Any]:
     cancel_my_agent(request.job_id)
     JOBS.pop(request.job_id, None)
     return {"status": "ok", "effects": [{"type": "job.stopped", "job_id": request.job_id}]}
 ```
 
-Studio does not poll your agent. When the work makes progress, return the new job state from the next action, or ask Studio for a sync. The Hello World file [`agent_rules.py`](https://github.com/supervaize/supervaize_hello_world/blob/main/agent_rules.py) shows the sync request.
+Studio does not poll your agent. When the work makes progress, return the new job state from the next action, or ask Studio for a sync. The Hello World file [`agent_rules.py`](https://github.com/runwaize/supervaize_hello_world/blob/main/agent_rules.py) shows the sync request.
 
 ## 6. Run and test
 
@@ -283,7 +274,7 @@ Test that the start is safe to repeat. The helper calls your handler twice and f
 ```python
 from supervaizer import assert_confirm_idempotent
 
-def test_job_start_is_idempotent(start_request):  # a V2ActionRequest with an idempotency_key
+def test_job_start_is_idempotent(start_request):  # an ActionRequest with an idempotency_key
     assert_confirm_idempotent(start_job, start_request)
 ```
 
@@ -294,21 +285,21 @@ To connect the controller to your workspace, set the credentials as the [Quick S
 Studio can set up a job in a chat panel. Your agent describes the setup as a plan. The operator fills in the steps, reads the cost estimate and confirms. Then Studio calls `job.start`.
 
 ```python
-from supervaizer import V2CostEstimate, V2SetupFieldDefinition, V2SetupPlan, V2SetupStep
+from supervaizer import CostEstimate, SetupFieldDefinition, SetupPlan, SetupStep
 
-plan = V2SetupPlan(
+plan = SetupPlan(
     steps=[
-        V2SetupStep(
+        SetupStep(
             id="scope",
             title="Scope",
-            fields=[V2SetupFieldDefinition(id="goal", label="Goal", type="text", multiline=True, required=True)],
+            fields=[SetupFieldDefinition(id="goal", label="Goal", type="text", multiline=True, required=True)],
             help_actions=["goal.suggest"],
         )
     ],
-    cost_estimate=V2CostEstimate(status="estimated", unit="USD", min=1, max=3, basis="for 10 sources"),
+    cost_estimate=CostEstimate(status="estimated", unit="USD", min=1, max=3, basis="for 10 sources"),
 )
 
-registration = build_v2_agent_registration(
+registration = build_agent_registration(
     agent_slug="my-agent",
     display_name="My Agent",
     a2ui_catalog_version="my-agent-ui.1",
@@ -343,5 +334,5 @@ The full contract is in [Guided setup contract](ref/2026_10_GUIDED_SETUP_CONTRAC
 
 ## Reference
 
-- [Supervaizer v2 guide](https://github.com/supervaize/supervaizer/blob/main/docs/2026_05_SUPERVAIZER_v2.md): the full contract.
+- [Supervaizer guide](https://github.com/supervaize/supervaizer/blob/main/docs/2026_05_SUPERVAIZER.md): the full contract.
 - [Hello World](https://github.com/supervaize/supervaize_hello_world): a working agent with every feature of these guides, and its tests.

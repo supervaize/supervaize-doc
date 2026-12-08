@@ -78,7 +78,7 @@ def run(inputs: dict) -> list[dict]:
 This is not the Supervaize format yet: it is the shape that makes the translation easy in the next step. Check four points:
 
 - **Nothing interactive**: no `input()` and no question in the terminal. Everything arrives in `inputs`.
-- **Secrets are read when the work runs**, not when the file loads: Supervaizer loads parameters after startup.
+- **Read workspace-specific parameters in `request.agent_parameters`** at job start.
 - **One failing item does not stop everything**: the error is recorded on that item, and the agent moves on.
 - **Rerunning creates no duplicates**: processing the same item twice does not repeat the action.
 
@@ -105,7 +105,7 @@ Follow [Build Your Controller](/docs/supervaizer-controller/controller-setup), o
 
 ## 4. Check locally
 
-Start the agent with `supervaizer start --local` and open the admin interface (see [Quick Start](/docs/supervaizer-controller/quickstart)). Before going further, check that:
+Start the agent with `supervaizer start --local` and exercise its v2 actions through `/a2a`. The [starter template](./starter-template) includes tests for those actions. Check that:
 
 - the form shows the right fields, with clear labels;
 - each processed item appears as a case, with the steps you defined;
@@ -120,11 +120,7 @@ Your agent now has two kinds of settings; keep them apart.
 
 **Supervaize connection variables.** They tell the agent which Studio workspace it belongs to and let it check that calls really come from Studio. Run `supervaizer login` in the agent's folder (if you used the skill in step 3, it already did): the command writes them to `.env` (details in step 4 of the [express guide](./express-guide)). Add `SUPERVAIZER_SERVER_ID` yourself, a fixed ID generated with `python -c "import uuid; print(uuid.uuid4())"`, so you get the same agent back after each restart.
 
-**Your agent's own settings**: its AI provider key, access to your database, etc. Don't leave them in a `.env` that only you know about: declare them as parameters (see [Parameters and Secrets](/docs/supervaizer-controller/parameters)). A workspace admin fills them in once in Studio, and each customer can have their own.
-
-:::tip[Without changing your code]
-If your code already reads its keys with `os.environ["NAME"]`, declare the parameter with `is_environment=True`: Supervaizer puts it in the environment, and your code keeps working as is. Read it when the work runs, not when the file loads.
-:::
+**Workspace-specific settings.** Declare them as [encrypted parameters](/docs/supervaizer-controller/parameters). A workspace admin sets the values in Studio. Enable delivery in the v2 registration and pass each value to the client or worker for that job.
 
 ## 6. Connect to Studio
 
@@ -151,7 +147,7 @@ The agent is running: here is what to plan so it lasts.
 |---|---|---|
 | **The agent in Studio** | Until its parameters are filled in, Studio shows it as **Pending Setup**. If it is paused, **Resume** restarts it. Studio does not refresh on its own: progress arrives with the next action or with **Update**. | [Parameters and Secrets](/docs/supervaizer-controller/parameters), [Build Your Controller](/docs/supervaizer-controller/controller-setup) |
 | **Several jobs, several customers** | One agent can receive jobs from several Studio workspaces at the same time. Store each job's state under its ID, and only show a workspace its own jobs. | [Starter template](./starter-template) |
-| **Updating the agent** | Bump its version, bump `a2ui_catalog_version` if a form changes, keep the same `SUPERVAIZER_SERVER_ID`, rerun the tests, then redeploy. After a parameter changes in Studio, restart the agent. | [Build Your Controller](/docs/supervaizer-controller/controller-setup) |
+| **Updating the agent** | Bump its version, bump `a2ui_catalog_version` if a form changes, keep the same `SUPERVAIZER_SERVER_ID`, rerun the tests, then redeploy. New jobs receive the updated values after a parameter changes in Studio. | [Build Your Controller](/docs/supervaizer-controller/controller-setup) |
 | **Automated tests** | Before each release, test the actions the way Studio calls them, including a repeated start (idempotency). | [Build Your Controller](/docs/supervaizer-controller/controller-setup) |
 | **Security and data** | No secret in logs, step titles or error messages. Know where your customers' files are stored and for how long (GDPR). If a firewall filters traffic, follow the network rules in the docs. | [Parameters and Secrets](/docs/supervaizer-controller/parameters), [Network Security](/docs/supervaizer-controller/network-security) |
 | **Monitoring** | Point an alert at the agent's health address `/.well-known/health`: you will know it is down before your users do. | [Cloud Deployment](/docs/supervaizer-controller/deploy) |
@@ -174,4 +170,4 @@ The [starter template](./starter-template) includes `verify_agent.py`, a script 
 - [ ] Tested locally, then in Studio
 - [ ] Hosted at a stable address
 
-*Written for Supervaizer 1.11.1, with Studio labels as of November 2026.*
+*Written for Supervaizer 2.0.0, with Studio labels as of December 2026.*

@@ -1,0 +1,188 @@
+---
+id: whats-new
+title: Nouveautés du SDK Supervaizer
+description: Les changements de chaque version du SDK Supervaizer qui concernent un développeur d'agent, avec les étapes de mise à niveau.
+displayed_sidebar: supervaizerControllerSidebar
+slug: whats-new
+---
+
+{/* Maintenance : ajoutez une section pour chaque version du SDK, la plus récente en premier. La source est docs/CHANGELOG.md du dépôt supervaizer. Gardez la page anglaise identique. */}
+
+# Nouveautés du SDK Supervaizer {#whats-new-in-the-supervaizer-sdk}
+
+Cette page donne, pour chaque version, les changements qui concernent un développeur d'agent. Chaque section contient les nouvelles fonctionnalités et les étapes à faire lors de la mise à niveau.
+
+- La version la plus récente est en premier.
+- Une version sans ligne **Mise à niveau** ne demande aucun changement dans votre code.
+- La liste complète des changements, y compris les changements internes, est dans le [changelog du SDK](./ref/CHANGELOG.md).
+
+Pour obtenir la version la plus récente :
+
+```bash
+pip install --upgrade supervaizer
+```
+
+## 2.0.0 {#2-0-0}
+
+Sortie le 2026-12-08. **Changement majeur pour le code source des agents.** Voir [Upgrade to 2.0](./upgrade-to-2-0) et [notes de version 2.0.0](./ref/release_notes_v2_0_0.md).
+
+- **Noms d’API.** L’API Python et les clés de protocole préfixées V2 sont renommées (par ex. `ActionRequest`, `build_agent_registration`, `Agent.registration`, `@server.action` / `@server.surface`).
+- **Fin de la pile job v1.** `AgentMethod`, `methods=` et `POST .../jobs` sont supprimés. Les jobs passent par `POST /a2a`.
+- **Migration.** `supervaizer migrate` / `supervaizer migrate --write` réécrit les identifiants&nbsp;; Studio **1.23.0+** prend en charge 2.0.0. Supervaizer 1.x reste pris en charge.
+
+## 1.14.0 {#1-14-0}
+
+Publiée le 2026-12-02. Ces fonctionnalités demandent la version correspondante de Studio. Voir les [notes de version 1.14.0](https://github.com/supervaize/supervaizer/releases/tag/v1.14.0) pour des exemples.
+
+- **Vos propres noms.** Le bloc facultatif `presentation` de l'enregistrement renomme la mission, le job, le case et l'étape dans Studio. Par exemple, un case devient un « Contact ».
+- **Vues et dispositions des cases.** `presentation` sélectionne les vues que Studio propose pour les cases d'un job (`list`, `board`, `calendar`), les dispositions et la valeur par défaut de chacune.
+- **Vos propres écrans Basic.** `presentation` remplace les écrans Basic du job, de la liste des cases et du case par des surfaces A2UI de l'agent.
+- **Tags.** Un instantané de case et un instantané d'étape acceptent des `tags`.
+- **Catalogue des graphiques et des indicateurs.** Un widget de tableau de bord accepte `kind` (`chart`, `table` ou `metric`), `description` et `default_visible`. Studio liste ces éléments, et le responsable de la mission affiche ou masque chacun d'eux. Voir [Déclarer le catalogue des graphiques et des indicateurs](./job-analytics.mdx#declare-the-graph-and-metric-catalog) et, pour Studio, [Choisir les insights d'un agent](../supervaize-fleet/features/mission-management.mdx#choose-the-insights-of-an-agent).
+- **Mise à niveau :** un enregistrement échoue maintenant si deux tableaux de bord ont le même id, ou si deux widgets d'une même surface ont le même `kind` et le même id. Un widget sans `kind` compte comme `chart`. Donnez un id différent à chacun avant la mise à niveau.
+
+## 1.13.0 {#1-13-0}
+
+Publiée le 2026-12-01.
+
+- **Paramètres de job chiffrés.** Un agent qui lit `request.agent_parameters` dans `job.start` peut définir `encrypted_job_parameters=True`. Studio envoie alors les valeurs dans une enveloppe chiffrée, et le handler reçoit des valeurs `SecretStr`. Voir le [contrat v2](./ref/2026_05_SUPERVAIZER_v2.md).
+- **Logs et erreurs plus sûrs.** Les logs de refus d'accès n'affichent plus les clés d'API. Une réponse JWKS incorrecte donne une erreur d'autorisation.
+- **Mise à niveau :** enregistrez de nouveau l'agent après avoir défini `encrypted_job_parameters=True`. L'enregistrement refuse maintenant deux ids d'agent Studio différents pour un même slug.
+
+## 1.12.0 {#1-12-0}
+
+Publiée le 2026-11-16.
+
+- **Événements de progression du job.** Un agent v2 peut envoyer sa progression à Studio : `Account.push_job_update(...)` envoie une mise à jour du job, des cases et des étapes. `Account.request_job_refresh(...)` demande à Studio d'appeler `job.sync`. Voir le [contrat v2](./ref/2026_05_SUPERVAIZER_v2.md).
+- **Champs supplémentaires dans les instantanés.** Un instantané de case accepte `started_at` et `finished_at`. Un instantané d'étape accepte `cost` et `is_final`.
+- **Mise à niveau :** utilisez le statut `in_progress` ou `awaiting` pour un job ou un case en cours. Le statut `stopped` signifie « non démarré ».
+
+## 1.11.1 {#1-11-1}
+
+Publiée le 2026-11-09.
+
+- **Skill d'intégration.** Le skill a trois modes : greenfield, upgrade et recs-accepted. Un agent dont le mapping est déjà clair reçoit moins de questions. Voir [la voie rapide](./quickstart.mdx).
+
+## 1.11.0 {#1-11-0}
+
+Publiée le 2026-11-09.
+
+- **`supervaizer login`.** La commande vous connecte à Studio depuis le terminal et écrit les variables Studio dans `.env`. Voir [la voie courte](./quickstart.mdx#login).
+- **`supervaizer start --env-file <file>`.** La commande charge un fichier d'environnement avant le script du contrôleur.
+- **Skill d'intégration dans le dépôt du SDK.** Claude Code l'installe avec `/plugin marketplace add supervaize/supervaizer`. Voir [la voie rapide](./quickstart.mdx).
+- **Correction :** la page de suivi d'un job du workbench local ne renvoie plus d'erreur HTTP 500.
+
+## 1.10.0 {#1-10-0}
+
+Publiée le 2026-10-30.
+
+- **Consommation facturable.** Un agent déclare un catalogue avec `Agent(billing_catalog=[...])` et déclare la consommation avec `Account.report_consumption(...)`. Studio répond avec un reçu pour chaque enregistrement. Voir [Facturer le travail à l'espace de travail](./cost-reporting.mdx#bill-the-workspace-for-the-work).
+
+## 1.9.0 {#1-9-0}
+
+Publiée le 2026-10-29.
+
+- **Introduction et description complète de l'agent.** `Agent(introduction=...)` et `Agent(full_description=...)` donnent à Studio le texte de la page de l'agent. Voir [Décrire l'agent](./controller-setup.mdx#describe-the-agent).
+- **Configuration guidée.** Un agent peut déclarer une configuration que Studio guide dans un chat. Voir [Configuration guidée](./controller-setup.mdx#guided-setup).
+- **Champs de fichier.** Une étape en attente et un formulaire de l'écran Configure acceptent des champs de type `file`. Studio peut stocker le fichier. Voir [Demander un fichier](./human-in-the-loop.mdx#files).
+
+## 1.8.0 {#1-8-0}
+
+Publiée le 2026-10-11.
+
+- **Démarrage planifié.** Un agent définit `capabilities.scheduled_start: true`, et Studio démarre le job selon une planification. Voir [Autoriser les démarrages planifiés](./controller-setup.mdx#allow-scheduled-starts).
+- **Contexte de mission.** Les requêtes et les appels aux ressources de données contiennent l'id, le nom et les métadonnées de la mission. Voir [Contexte de mission](./core-concepts.mdx#mission-context).
+- **Correction :** chaque route de méthode personnalisée v1 exécute maintenant sa propre méthode. Avant, chaque route exécutait la dernière méthode enregistrée.
+- **Mise à niveau :** le workbench local est réservé aux agents v1. Appelez `POST /a2a` pour exécuter un agent v2.
+
+## 1.7.0 {#1-7-0}
+
+Publiée le 2026-10-04.
+
+- **Mode local pour la v2.** Avec `SUPERVAIZER_LOCAL_MODE=true` et sans compte Studio, `POST /a2a` exécute les actions et les surfaces sans jeton d'espace de travail.
+- **Points de contrôle des règles.** Un agent peut demander une autorisation à Studio avant et après un effet. Voir [Contrôles de garde-fous](./rule-checkpoints.mdx).
+- **Libellés des surfaces et des actions.** Une surface et une action acceptent un `label` et une `description` facultatifs.
+- **Enregistrement plus court.** `build_v2_agent_registration` demande seulement `agent_slug`, `display_name` et `a2ui_catalog_version`. Un agent v2 n'a pas besoin de méthodes v1.
+- **Déploiement.** `deploy up` pousse l'image qu'il déploie, et les secrets restent hors de l'image. Voir [Déploiement dans le cloud](./deploy.mdx).
+- **Corrections de sécurité.** Les pages `/manage` ne contiennent plus la clé d'API. Les réponses de job et le stockage des jobs ne contiennent plus les paramètres déchiffrés.
+- **Mise à niveau :**
+  - Retirez `--yes` et `--no-rollback` de `deploy up`, et `--verbose` de `deploy plan`, `up`, `down` et `status`. Ces options échouent maintenant.
+  - Donnez à `deploy up --image` une valeur de la forme `name[:tag]`, sans `/`.
+  - N'utilisez plus `supervaizer start --debug` ni `--reload`. Ces options sont dépréciées.
+  - Un conteneur déployé lit `SUPERVAIZER_API_KEY`, `SUPERVAIZER_PRIVATE_KEY` et `SUPERVAIZER_LOG_LEVEL`. Remplacez les anciens noms `SV_RSA_PRIVATE_KEY` et `SV_LOG_LEVEL`.
+  - Retirez `ADMIN_ALLOWED_IPS` et les appels à `Server.verify_api_key`. Ils n'existent plus.
+  - Le lancement s'arrête maintenant si la recherche de l'agent dans Studio échoue.
+
+## 1.6.0 {#1-6-0}
+
+Publiée le 2026-08-30.
+
+- **Actions déclarées.** Chaque action déclare son `id`, son `scope` (`workspace`, `mission` ou `job`) et si elle est `mutating`.
+- **Portée des jeux de données.** Un jeu de données déclare son `scope`. La valeur par défaut est `workspace`.
+- **Réponses modifiables.** Une étape en attente définit `reopenable` pour permettre à une personne de changer une réponse. Voir [Permettre de changer la réponse](./human-in-the-loop.mdx#let-the-person-change-the-answer).
+- **Mise à niveau :** `V2AgentCapabilities.actions` est une liste d'objets `V2ActionDefinition`, et non une liste de chaînes. Remplacez chaque chaîne par une définition.
+
+## 1.5.0 {#1-5-0}
+
+Publiée le 2026-08-28.
+
+- **Contrat de configuration du job.** `V2JobSetupPolicy` déclare les actions que Studio utilise pour prévisualiser, démarrer et soumettre la configuration d'un job. Les valeurs par défaut sont `job.start.preview`, `job.start` et `step.awaiting.submit`.
+
+## 1.4.0 {#1-4-0}
+
+Publiée le 2026-07-07.
+
+- **Sécurité.** Le contrôleur compare les clés d'API en temps constant et définit les en-têtes de sécurité de base. Les logs ne contiennent plus les valeurs des paramètres. Le planificateur exécute seulement les méthodes que l'agent du job déclare.
+- **Mise à niveau :** `supervaizer start --local` écoute seulement sur `127.0.0.1`. Donnez `--host` pour écouter sur une autre adresse.
+
+## 1.3.1 {#1-3-1}
+
+Publiée le 2026-07-02.
+
+- **Mise à niveau :** les versions minimales sont FastAPI 0.139.0, sse-starlette 3.4.5, Typer 0.26.8 et Uvicorn 0.49.0.
+
+## 1.3.0 {#1-3-0}
+
+Publiée le 2026-07-02.
+
+- **Contrat `context.assign`.** Studio peut affecter à un job une sélection figée d'éléments de contexte. Les modèles sont `V2ContextAssignment` et `V2ContextAssignmentItem`.
+
+## 1.2.0 {#1-2-0}
+
+Publiée le 2026-05-27.
+
+- **Actions d'agent.** Un agent déclare des actions standard, par exemple `agent.refresh`, et des actions personnalisées dans `AgentMethods`. Le contrôleur enregistre les handlers automatiquement.
+- **Arrêt propre.** Le contrôleur arrête sa boucle d'étapes planifiées lorsqu'il s'arrête.
+
+## 1.1.1 {#1-1-1}
+
+Publiée le 2026-05-20.
+
+- **Logs JSON.** `SUPERVAIZER_LOG_FORMAT=json` donne un objet JSON pour chaque ligne de log, au format de Cloud Logging. Le texte est le format par défaut.
+
+## 1.1.0 {#1-1-0}
+
+Publiée le 2026-05-19.
+
+- **Autorisation de l'espace de travail.** Studio signe un jeton d'espace de travail pour chaque appel, et le SDK le vérifie. Un handler lit l'espace de travail vérifié dans `V2VerifiedWorkspaceContext`. Voir [Workspace Agent Grants](./ref/2026_05_WORKSPACE_AGENT_GRANTS.md).
+- **Liaison à l'espace de travail.** Un agent peut déclarer `workspace_binding` pour relier un espace de travail Studio à un enregistrement du côté de l'agent.
+- **Mise à niveau :** définissez les variables `SUPERVAIZER_WORKSPACE_AUTH_*`. Sans jeton valide, le contrôleur refuse les actions, les surfaces et les appels aux ressources de données de l'espace de travail. Voir [Autorisation de l'espace de travail](./network-security.mdx#workspace-authorization).
+
+## 1.0.1 {#1-0-1}
+
+Publiée le 2026-05-17.
+
+- **Métadonnées de case.** Un instantané de case accepte des `metadata` publiques, par exemple un lien pour le contact.
+- **Vérification de la clé d'API au démarrage.** Le démarrage échoue si Studio détient une clé d'API de contrôleur différente de celle du processus.
+
+## 1.0.0 {#1-0-0}
+
+Publiée le 2026-05-17.
+
+- **Supervaizer v2.** Le SDK ajoute le contrat v2 : enregistrement typé, actions et surfaces sur `POST /a2a`, ressources, jeux de données, tableaux de bord, intervention humaine et `job.sync`. Voir [Construire votre contrôleur](./controller-setup.mdx) et le [contrat v2](./ref/2026_05_SUPERVAIZER_v2.md).
+- **Constructeur d'enregistrement.** `build_v2_agent_registration()` construit un enregistrement validé à partir des modèles du SDK.
+- **Mise à niveau :** `dynamic_choices`, son callback et `job_poll` n'existent plus. Utilisez l'`options_source` d'un champ de ressource et l'action `job.sync`.
+
+## Versions avant 1.0.0 {#releases-before-1-0-0}
+
+Ces versions utilisent le protocole v1. Voir le [changelog du SDK](./ref/CHANGELOG.md) pour leurs changements.

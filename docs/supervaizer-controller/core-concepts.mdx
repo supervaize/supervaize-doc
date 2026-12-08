@@ -108,7 +108,6 @@ Your agent does not call Studio for each change. It returns a **job state** from
 
 - **Statuses** are `pending`, `active`, `awaiting`, `completed`, `failed` and `cancelled`. A failure is a status, not a kind of step.
 - **`lane`** groups cases on the job page. The default lane is `work`. Agents often add `setup` and `deliverable`.
-- **`activity`** of a step is `operation` or `delegation`.
 - **`awaiting`** on a step means that it waits for a person. See [Human in the loop](human-in-the-loop).
 - **`cost`** and **`outputs`** are explained in [Cost reporting](cost-reporting).
 
@@ -117,7 +116,7 @@ Your agent does not call Studio for each change. It returns a **job state** from
 Declare your lanes and output types in the registration:
 
 ```python
-build_v2_agent_registration(
+build_agent_registration(
     ...,
     case_lanes=[{"id": "work", "label": "Work", "default": True}, {"id": "deliverable", "label": "Deliverables"}],
     artifact_types=[{"type": "greeting_card", "label": "Greeting card"}],
@@ -128,7 +127,7 @@ Studio loads the content of an output with the `artifact.get` action. Declare `a
 
 ### Mission context
 
-Studio can send the mission with each request. `request.mission` holds the mission `id`, `name` and `metadata`. The SDK does not read the metadata keys. Your agent owns their meaning. Do not copy the metadata into the job. See the [SDK guide](ref/2026_05_SUPERVAIZER_v2.md).
+Studio can send the mission with each request. `request.mission` holds the mission `id`, `name` and `metadata`. The SDK does not read the metadata keys. Your agent owns their meaning. Do not copy the metadata into the job. See the [SDK guide](ref/2026_05_SUPERVAIZER.md).
 
 ## How Studio talks to your agent
 
@@ -152,4 +151,4 @@ Your agent declares its surfaces and actions once, in its registration. [Build y
 | Add a setup screen to the job | [Job Configurator](job-configurator) |
 | Add dashboards | [Job and mission analytics](job-analytics) |
 
-For the full contract, see the [Supervaizer v2 guide](https://github.com/supervaize/supervaizer/blob/main/docs/2026_05_SUPERVAIZER_v2.md#core-model).
+For the full contract, see the [Supervaizer guide](https://github.com/supervaize/supervaizer/blob/main/docs/2026_05_SUPERVAIZER.md#core-model).

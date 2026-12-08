@@ -39,7 +39,7 @@ Your agent runs on your machine (or on a server). Supervaizer wraps it and prese
 mkdir my-agent && cd my-agent
 python3 -m venv .venv
 source .venv/bin/activate
-pip install supervaizer
+pip install "supervaizer>=2.0.0"
 ```
 
 </TabItem>
@@ -49,7 +49,7 @@ pip install supervaizer
 mkdir my-agent && cd my-agent
 python3 -m venv .venv
 source .venv/bin/activate
-pip install supervaizer
+pip install "supervaizer>=2.0.0"
 ```
 
 </TabItem>
@@ -59,7 +59,7 @@ pip install supervaizer
 mkdir my-agent; cd my-agent
 py -m venv .venv
 .\.venv\Scripts\Activate.ps1
-pip install supervaizer
+pip install "supervaizer>=2.0.0"
 ```
 
 </TabItem>
@@ -101,7 +101,7 @@ Return the cases as `pending`, do the work in the background, and also declare t
 supervaizer start --local
 ```
 
-Open **http://127.0.0.1:8000/manage/** in your browser: the admin interface shows your form and lets you start a job. Fix your file until the job completes, then stop with **Ctrl+C**.
+Open the [local API reference](http://127.0.0.1:8000/docs). Call `/a2a` to check v2 actions, or follow the [starter template](./starter-template) tests. Stop the controller with **Ctrl+C**.
 
 ## 4. Sign in to Studio and set the configuration variables
 
@@ -125,7 +125,7 @@ Then add two lines to `.env` yourself:
 | Variable | Value |
 |---|---|
 | `SUPERVAIZER_SERVER_ID` | A fixed ID, so you get the same agent back after each restart. Generate it with `python -c "import uuid; print(uuid.uuid4())"`. |
-| Your agent's own settings | For example your AI provider key, if your code reads it from the environment. In production, declare them as parameters (see [Parameters and Secrets](/docs/supervaizer-controller/parameters)). |
+| Agent settings | Declare workspace-specific keys as [encrypted parameters](/docs/supervaizer-controller/parameters). Set deployment-wide settings in the host environment. |
 
 The agent's public address (`SUPERVAIZER_PUBLIC_URL`) is given at startup, in step 6.
 
@@ -241,4 +241,4 @@ These pitfalls complement the [Troubleshooting](/docs/supervaizer-controller/tro
 - **Make the agent configurable** from Studio without touching the code, with resources (settings tables). See [Shared Resources](/docs/supervaizer-controller/resources).
 - To go further: [Build Your Controller](/docs/supervaizer-controller/controller-setup).
 
-*Written for Supervaizer 1.11.1, with Studio labels as of November 2026. If the file created by `supervaizer scaffold` or a button has another name, look for its equivalent.*
+*Written for Supervaizer 2.0.0, with Studio labels as of December 2026. If the file created by `supervaizer scaffold` or a button has another name, look for its equivalent.*

@@ -38,9 +38,9 @@ Studio montre l'onglet Configure aux utilisateurs qui peuvent gérer la mission 
 Ajoutez la surface à `surfaces`, et ajoutez à `actions` chaque action que votre document lie. Un identifiant d'action seul a la portée job et est mutant, ce dont une liaison de Configurator a besoin.
 
 ```python
-from supervaizer.contracts import build_v2_agent_registration
+from supervaizer.contracts import build_agent_registration
 
-registration = build_v2_agent_registration(
+registration = build_agent_registration(
     agent_slug="hello-world-ai-agent",
     display_name="Hello World AI Agent",
     a2ui_catalog_version="hello-world.0",
@@ -52,9 +52,9 @@ registration = build_v2_agent_registration(
 Enregistrez ensuite les gestionnaires sur le `Server` :
 
 ```python
-server.register_v2_surface("job.configurator", handle_surface, agent_slug=agent.slug)
+server.register_surface("job.configurator", handle_surface, agent_slug=agent.slug)
 for action in ("job.configure", "job.greet"):
-    server.register_v2_action(action, handle_action, agent_slug=agent.slug)
+    server.register_action(action, handle_action, agent_slug=agent.slug)
 ```
 
 :::warning[Les liaisons doivent pointer vers des actions déclarées, de portée job]

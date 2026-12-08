@@ -14,7 +14,7 @@ The **Configure** tab of a job in Studio is drawn from a document that your agen
 A campaign agent, for example, shows **Campaign setup** with the tabs _Parameters_, _Participants_, _Scenario_, _Review & launch_ and _Links & exports_. Each tab is one section of the document, and each section holds one component from Studio's catalog.
 
 :::info[Working example]
-The [Hello World example](https://github.com/supervaize/supervaize_hello_world) implements everything on this page in `agent_configurator.py` (about 230 lines), with tests in `tests/test_configurator.py`.
+The [Hello World example](https://github.com/runwaize/supervaize_hello_world) implements everything on this page in `agent_configurator.py` (about 230 lines), with tests in `tests/test_configurator.py`.
 :::
 
 <SkillTip prompt="Add a Configure screen to the jobs of this agent." />
@@ -38,9 +38,9 @@ Studio shows the Configure tab to users who can manage the mission (`manage_miss
 Add the surface to `surfaces`, and add every action your document binds to `actions`. A bare action id is job-scoped and mutating, which is what a Configurator binding needs.
 
 ```python
-from supervaizer.contracts import build_v2_agent_registration
+from supervaizer.contracts import build_agent_registration
 
-registration = build_v2_agent_registration(
+registration = build_agent_registration(
     agent_slug="hello-world-ai-agent",
     display_name="Hello World AI Agent",
     a2ui_catalog_version="hello-world.0",
@@ -52,9 +52,9 @@ registration = build_v2_agent_registration(
 Then register the handlers on the `Server`:
 
 ```python
-server.register_v2_surface("job.configurator", handle_surface, agent_slug=agent.slug)
+server.register_surface("job.configurator", handle_surface, agent_slug=agent.slug)
 for action in ("job.configure", "job.greet"):
-    server.register_v2_action(action, handle_action, agent_slug=agent.slug)
+    server.register_action(action, handle_action, agent_slug=agent.slug)
 ```
 
 :::warning[Bindings must point to declared, job-scoped actions]
@@ -65,7 +65,7 @@ A new action changes the agent's grant scopes: the workspace must accept the age
 
 ## Step 2: return the Configurator document
 
-The surface handler receives `job_id`, `mission_id` and an `input` object. It returns a `V2SurfaceResult` whose `document` is the Configurator.
+The surface handler receives `job_id`, `mission_id` and an `input` object. It returns a `SurfaceResult` whose `document` is the Configurator.
 
 ```python
 def handle_surface(request):
@@ -488,5 +488,5 @@ The Hello World test `test_configurator_sections_readiness_and_primary_action` s
 
 ## Reference
 
-- [Supervaizer v2 guide](https://github.com/supervaize/supervaizer/blob/main/docs/2026_05_SUPERVAIZER_v2.md): registration, surfaces, actions and `job_state`.
+- [Supervaizer guide](https://github.com/supervaize/supervaizer/blob/main/docs/2026_05_SUPERVAIZER.md): registration, surfaces, actions and `job_state`.
 - [Hello World example](https://github.com/supervaize/supervaize_hello_world): `agent_configurator.py` and `tests/test_configurator.py`.
