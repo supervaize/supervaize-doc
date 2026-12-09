@@ -131,7 +131,7 @@ The agent's public address (`SUPERVAIZER_PUBLIC_URL`) is given at startup, in st
 
 :::tip[Without the login command]
 You can also copy these variables from Studio (**Developer → Environment variables**): see [Quick Start](/docs/supervaizer-controller/quickstart). If something fails, see [Troubleshooting](/docs/supervaizer-controller/troubleshooting).
-On production Studio, Supervaizer **2.0.1** or later derives workspace authorization from the account automatically; with **2.0.0**, or another Studio deployment, copy the `SUPERVAIZER_WORKSPACE_AUTH_*` variables from that page too.
+On production Studio, Supervaizer **2.0.1** or later derives workspace authorization from the account automatically; with **2.0.0**, or another Studio deployment, copy the `SUPERVAIZER_WORKSPACE_AUTH_*` variables from Quick Start too.
 :::
 
 :::caution[This file is secret]

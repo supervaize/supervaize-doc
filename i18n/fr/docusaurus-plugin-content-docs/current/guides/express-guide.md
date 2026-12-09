@@ -131,7 +131,7 @@ L'adresse publique de l'agent (`SUPERVAIZER_PUBLIC_URL`) est donnée au démarra
 
 :::tip[Sans la commande login]
 Vous pouvez aussi copier ces variables depuis Studio (**Developer → Environment variables**) : voir [Démarrage rapide](/docs/supervaizer-controller/quickstart). En cas d'erreur, voir [Dépannage](/docs/supervaizer-controller/troubleshooting).
-Sur le Studio de production, Supervaizer **2.0.1** ou version ultérieure dérive l'autorisation d'espace de travail depuis le compte automatiquement ; avec la **2.0.0**, ou un autre déploiement de Studio, copiez aussi les variables `SUPERVAIZER_WORKSPACE_AUTH_*` depuis cette page.
+Sur le Studio de production, Supervaizer **2.0.1** ou version ultérieure dérive automatiquement l'autorisation d'espace de travail depuis le compte ; avec la **2.0.0**, ou un autre déploiement de Studio, copiez aussi les variables `SUPERVAIZER_WORKSPACE_AUTH_*` depuis le Démarrage rapide.
 :::
 
 :::caution[Ce fichier est secret]
