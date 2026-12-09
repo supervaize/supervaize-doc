@@ -39,7 +39,7 @@ Your agent runs on your machine (or on a server). Supervaizer wraps it and prese
 mkdir my-agent && cd my-agent
 python3 -m venv .venv
 source .venv/bin/activate
-pip install "supervaizer>=2.0.0"
+pip install "supervaizer>=2.0.1"
 ```
 
 </TabItem>
@@ -49,7 +49,7 @@ pip install "supervaizer>=2.0.0"
 mkdir my-agent && cd my-agent
 python3 -m venv .venv
 source .venv/bin/activate
-pip install "supervaizer>=2.0.0"
+pip install "supervaizer>=2.0.1"
 ```
 
 </TabItem>
@@ -59,7 +59,7 @@ pip install "supervaizer>=2.0.0"
 mkdir my-agent; cd my-agent
 py -m venv .venv
 .\.venv\Scripts\Activate.ps1
-pip install "supervaizer>=2.0.0"
+pip install "supervaizer>=2.0.1"
 ```
 
 </TabItem>
@@ -101,7 +101,7 @@ Return the cases as `pending`, do the work in the background, and also declare t
 supervaizer start --local
 ```
 
-Open the [local API reference](http://127.0.0.1:8000/docs). Call `/a2a` to check v2 actions, or follow the [starter template](./starter-template) tests. Stop the controller with **Ctrl+C**.
+Open the [local API reference](http://127.0.0.1:8000/docs). Call `/a2a` to check actions, or follow the [starter template](./starter-template) tests. Stop the controller with **Ctrl+C**.
 
 ## 4. Sign in to Studio and set the configuration variables
 
@@ -131,6 +131,7 @@ The agent's public address (`SUPERVAIZER_PUBLIC_URL`) is given at startup, in st
 
 :::tip[Without the login command]
 You can also copy these variables from Studio (**Developer → Environment variables**): see [Quick Start](/docs/supervaizer-controller/quickstart). If something fails, see [Troubleshooting](/docs/supervaizer-controller/troubleshooting).
+On production Studio, Supervaizer **2.0.1** or later derives workspace authorization from the account automatically; with **2.0.0**, or another Studio deployment, copy the `SUPERVAIZER_WORKSPACE_AUTH_*` variables from Quick Start too.
 :::
 
 :::caution[This file is secret]
@@ -241,4 +242,4 @@ These pitfalls complement the [Troubleshooting](/docs/supervaizer-controller/tro
 - **Make the agent configurable** from Studio without touching the code, with resources (settings tables). See [Shared Resources](/docs/supervaizer-controller/resources).
 - To go further: [Build Your Controller](/docs/supervaizer-controller/controller-setup).
 
-*Written for Supervaizer 2.0.0, with Studio labels as of December 2026. If the file created by `supervaizer scaffold` or a button has another name, look for its equivalent.*
+*Written for Supervaizer 2.0.1, with Studio labels as of December 2026. If the file created by `supervaizer scaffold` or a button has another name, look for its equivalent.*

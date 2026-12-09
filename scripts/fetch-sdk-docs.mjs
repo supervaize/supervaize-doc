@@ -132,11 +132,6 @@ class PatchRegistry {
 function sharedPatches() {
   return [
     {
-      id: "strip-upload-footer",
-      from: /\n*\*Uploaded on[^\n]*\s*$/s,
-      to: "\n",
-    },
-    {
       id: "link-product-feature-map",
       from: "](product/feature-map.md)",
       to: `](${GITHUB_BLOB_MAIN}/docs/product/feature-map.md)`,
@@ -151,28 +146,6 @@ function sharedPatches() {
       from: "](rfc/2025_10_001-cloud-deployment-cli.md)",
       to: `](${GITHUB_BLOB_MAIN}/docs/rfc/2025_10_001-cloud-deployment-cli.md)`,
     },
-    {
-      id: "link-readme-connect-studio",
-      from: "[the Supervaizer README](../README.md#5-connect-to-studio)",
-      to: "[the Supervaizer README](README.md#5-connect-to-studio)",
-    },
-    {
-      id: "link-security-md-paren",
-      from: "](../SECURITY.md)",
-      to: `](${GITHUB_BLOB_MAIN}/SECURITY.md)`,
-    },
-    {
-      id: "link-skills-migrate-changelog",
-      from: "[`skills/supervaizer-migrate/`](../skills/supervaizer-migrate/)",
-      to: (t) =>
-        `[\`skills/supervaizer-migrate/\`](${githubTree(t)}/skills/supervaizer-migrate/)`,
-    },
-    {
-      id: "link-skills-integration-changelog",
-      from: "[`skills/supervaizer-integration/`](../skills/supervaizer-integration/)",
-      to: (t) =>
-        `[\`skills/supervaizer-integration/\`](${githubTree(t)}/skills/supervaizer-integration/)`,
-    },
   ];
 }
 
@@ -181,19 +154,14 @@ function perFilePatches() {
   return {
     "README.md": [
       {
-        id: "readme-drop-rename-table",
-        from: /\| Was \(pre-2\.0\) \| Now \|\n\| --- \| --- \|\n[\s\S]*?\| `registration` \+ `POST \/a2a` \|\n\n/,
-        to: "See [Upgrade to 2.0](/docs/supervaizer-controller/upgrade-to-2-0) for the rename table, removed APIs, and `supervaizer migrate`.\n\n",
-      },
-      {
         id: "readme-coding-agent-skills",
         from: "2. Coding-agent skills: [supervaizer-migrate](skills/supervaizer-migrate/) (existing agents) and [supervaizer-integration](skills/supervaizer-integration/) (new or incomplete integrations).",
         to: (t) =>
           `2. Coding-agent skills: [supervaizer-migrate](${tree(t)}/skills/supervaizer-migrate/) (existing agents) and [supervaizer-integration](${tree(t)}/skills/supervaizer-integration/) (new or incomplete integrations).`,
       },
       {
-        id: "readme-contract-docs-line",
-        from: "3. Contract docs: [2.0.0 release notes](docs/release_notes_v2_0_0.md), [Supervaizer concepts](docs/2026_05_SUPERVAIZER.md), [Protocols](docs/2026_05_PROTOCOLS.md), [feature map](docs/product/feature-map.md), [CHANGELOG Unreleased](docs/CHANGELOG.md), public guides at [docs.runwaize.com](https://docs.runwaize.com/docs/supervaizer-controller/), example [supervaize_hello_world](https://github.com/supervaize/supervaize_hello_world).",
+        id: "readme-contract-docs-upgrade-link",
+        from: "3. Contract docs: [2.0.0 release notes](docs/release_notes_v2_0_0.md), [Supervaizer concepts](docs/2026_05_SUPERVAIZER.md), [Protocols](docs/2026_05_PROTOCOLS.md), [feature map](docs/product/feature-map.md), [CHANGELOG Unreleased](docs/CHANGELOG.md), public guides at [docs.runwaize.com](https://docs.runwaize.com/docs/category/supervaizer-controller), example [supervaize_hello_world](https://github.com/supervaize/supervaize_hello_world).",
         to: "3. Contract docs: [Upgrade to 2.0](/docs/supervaizer-controller/upgrade-to-2-0), [2.0.0 release notes](release_notes_v2_0_0.md), [Supervaizer concepts](2026_05_SUPERVAIZER.md), [Protocols](2026_05_PROTOCOLS.md), [CHANGELOG](CHANGELOG.md), public guides at [docs.runwaize.com](https://docs.runwaize.com/docs/supervaizer-controller/), example [supervaize_hello_world](https://github.com/supervaize/supervaize_hello_world).",
       },
       {
@@ -333,61 +301,28 @@ What's new, with examples: [\`docs/release_notes_v2_0_0.md\`](release_notes_v2_0
     ],
     "2025_08_ADMIN_README.md": [
       {
-        id: "admin-1x-warning-admonition",
-        from: /(> \*\*Updated:\*\* 2026-10-11\n\n)/,
-        to: `$1:::warning
-
-This page covers the 1.x API. 1.x is still supported. For 2.0, see [Upgrade to 2.0](/docs/supervaizer-controller/upgrade-to-2-0).
-
-:::
-
-`,
-      },
-      {
-        id: "admin-workbench-2-0-note",
-        from: /(HTMX\/Alpine\/Tailwind loaded from CDNs\.\n\n)/,
-        to: `$1In Supervaizer 2.0.0, workbench **Start/Stop** controls are removed. Inspect and follow jobs locally; start jobs with \`POST /a2a\`.
-
-`,
-      },
-    ],
-    "2025_08_PARAMETER_VALIDATION.md": [
-      {
-        id: "parameter-validation-legacy-callout",
-        from: /> \*\*Legacy\.\*\* These endpoints validate v1 `AgentMethod` fields and agent `Parameter` values on request\. Supervaizer v2 agents validate inside their `job\.start` surface and action handlers instead \(see \[2026_05_SUPERVAIZER\.md\]\(2026_05_SUPERVAIZER\.md\)\)\./,
+        id: "admin-1x-warning-upgrade-link",
+        from: /> This page covers the 1\.x API\.\n\n/,
         to: `:::warning
 
 This page covers the 1.x API. 1.x is still supported. For 2.0, see [Upgrade to 2.0](/docs/supervaizer-controller/upgrade-to-2-0).
 
 :::
 
-These endpoints validate v1 \`AgentMethod\` fields and agent \`Parameter\` values on request. Supervaizer 2.0 agents validate inside their \`job.start\` surface and action handlers instead (see [2026_05_SUPERVAIZER.md](2026_05_SUPERVAIZER.md)).`,
+`,
       },
     ],
-    "2026_10_BILLABLE_CONSUMPTION.md": [
+    "2025_08_PARAMETER_VALIDATION.md": [
       {
-        id: "billable-registration-kwarg",
-        from: "supervaizer_v2_registration=registration",
-        to: "registration=registration",
-      },
-      {
-        id: "billable-action-request-name",
-        from: "- `V2ActionRequest` and the A2A routes",
-        to: "- `ActionRequest` and the A2A routes",
-      },
-    ],
-    "2026_10_GUIDED_SETUP_CONTRACT.md": [
-      {
-        id: "guided-setup-action-result-name",
-        from: "and the untyped `V2ActionResult.setup_plan`",
-        to: "and the untyped `ActionResult.setup_plan`",
-      },
-    ],
-    "2026_10_SCHEDULED_START.md": [
-      {
-        id: "scheduled-start-build-registration-name",
-        from: "`build_v2_agent_registration` grows an optional",
-        to: "`build_agent_registration` grows an optional",
+        id: "parameter-validation-1x-upgrade-link",
+        from: /> This page covers the 1\.x API\. 1\.x is still supported\. For 2\.0, see the \[2\.0\.0 release notes\]\(release_notes_v2_0_0\.md\)\.\n\n/,
+        to: `:::warning
+
+This page covers the 1.x API. 1.x is still supported. For 2.0, see [Upgrade to 2.0](/docs/supervaizer-controller/upgrade-to-2-0).
+
+:::
+
+`,
       },
     ],
   };

@@ -244,7 +244,7 @@ def stop_job(request: ActionRequest) -> dict[str, Any]:
     return {"status": "ok", "effects": [{"type": "job.stopped", "job_id": request.job_id}]}
 ```
 
-Studio does not poll your agent. When the work makes progress, return the new job state from the next action, or ask Studio for a sync. The Hello World file [`agent_rules.py`](https://github.com/runwaize/supervaize_hello_world/blob/main/agent_rules.py) shows the sync request.
+Studio does not poll your agent. When the work makes progress, return the new job state from the next action, or ask Studio for a sync. The Hello World file [`agent_rules.py`](https://github.com/supervaize/supervaize_hello_world/blob/main/agent_rules.py) shows the sync request.
 
 ## 6. Run and test
 

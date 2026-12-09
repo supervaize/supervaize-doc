@@ -105,7 +105,7 @@ Suivez [Construire votre contrôleur](/docs/supervaizer-controller/controller-se
 
 ## 4. Vérifier en local
 
-Lancez l'agent avec `supervaizer start --local` et testez ses actions v2 via `/a2a`. Le [modèle de départ](./starter-template) inclut des tests pour ces actions. Vérifiez que :
+Lancez l'agent avec `supervaizer start --local` et testez ses actions via `/a2a`. Le [modèle de départ](./starter-template) inclut des tests pour ces actions. Vérifiez que :
 
 - le formulaire affiche les bons champs, avec des libellés compréhensibles ;
 - chaque élément traité apparaît comme un case, avec les étapes que vous avez définies ;

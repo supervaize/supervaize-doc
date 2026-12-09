@@ -105,7 +105,7 @@ Follow [Build Your Controller](/docs/supervaizer-controller/controller-setup), o
 
 ## 4. Check locally
 
-Start the agent with `supervaizer start --local` and exercise its v2 actions through `/a2a`. The [starter template](./starter-template) includes tests for those actions. Check that:
+Start the agent with `supervaizer start --local` and exercise its actions through `/a2a`. The [starter template](./starter-template) includes tests for those actions. Check that:
 
 - the form shows the right fields, with clear labels;
 - each processed item appears as a case, with the steps you defined;

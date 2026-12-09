@@ -67,7 +67,7 @@ supervaizer start --local
 </TabItem>
 </Tabs>
 
-Exécutez ces commandes depuis le dossier de l'agent, sans les variables de connexion à Studio pour le test local. Les tests exercent les actions v2. Pour appeler le contrôleur en cours d'exécution, utilisez `/a2a`.
+Exécutez ces commandes depuis le dossier de l'agent, sans les variables de connexion à Studio pour le test local. Les tests exercent les actions. Pour appeler le contrôleur en cours d'exécution, utilisez `/a2a`.
 
 La démo fonctionne sans clé de fournisseur. Pour utiliser une clé propre à un espace de travail, suivez le [guide des paramètres chiffrés](/docs/supervaizer-controller/parameters).
 

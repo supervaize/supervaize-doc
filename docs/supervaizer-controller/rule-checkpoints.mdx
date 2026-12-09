@@ -118,7 +118,7 @@ async def run_guarded_step(gate: RuleCheckpointGate, job_id: str, case: dict, st
 - **`occurrence_id`** identifies this run of the step. Use a stable value, so a retry asks about the same occurrence.
 - A paused step shows as `awaiting` with the reason `rule_checkpoint`. The person decides in the **Rule activity** panel of the job page, not in a form of your agent.
 
-`wait_for_resume` waits inside your process. A real agent does not block a request on it: it returns the job state with the paused step and continues when the decision arrives. The Hello World file [`agent_rules.py`](https://github.com/runwaize/supervaize_hello_world/blob/main/agent_rules.py) shows this complete flow.
+`wait_for_resume` waits inside your process. A real agent does not block a request on it: it returns the job state with the paused step and continues when the decision arrives. The Hello World file [`agent_rules.py`](https://github.com/supervaize/supervaize_hello_world/blob/main/agent_rules.py) shows this complete flow.
 
 ## 4. Receive the decision
 
@@ -143,7 +143,7 @@ async def resume(request: ActionRequest) -> dict:
 `resume_rule_checkpoint` matches the decision to the waiting gate and wakes `wait_for_resume`. A decision for an unknown gate must fail: never apply it by guess.
 
 :::warning[Ask Studio for a sync after the decision]
-Studio delivers the decision and does not read a job state from the answer. When the step continues, ask Studio for a sync again: Studio then calls `job.sync` and shows the new state. Without this request, the job stays **Awaiting** in Studio until an operator selects **Update** on the job page. The function `schedule_refresh` in the Hello World file [`agent_rules.py`](https://github.com/runwaize/supervaize_hello_world/blob/main/agent_rules.py) shows the request.
+Studio delivers the decision and does not read a job state from the answer. When the step continues, ask Studio for a sync again: Studio then calls `job.sync` and shows the new state. Without this request, the job stays **Awaiting** in Studio until an operator selects **Update** on the job page. The function `schedule_refresh` in the Hello World file [`agent_rules.py`](https://github.com/supervaize/supervaize_hello_world/blob/main/agent_rules.py) shows the request.
 :::
 
 ## Keep the gate across restarts

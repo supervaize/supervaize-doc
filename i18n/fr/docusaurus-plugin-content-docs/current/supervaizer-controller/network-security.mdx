@@ -33,7 +33,7 @@ Autorisez le trafic HTTPS entrant depuis les adresses IP de l'application Superv
 
 ### Autorisation de l'espace de travail {#workspace-authorization}
 
-Quand vous définissez `SUPERVAIZER_WORKSPACE_AUTH_JWKS_URL`, le contrôleur lit la clé publique de l'espace de travail à cette URL. Autorisez le trafic HTTPS sortant vers elle.
+Sur le Studio de production, Supervaizer **2.0.1** ou version ultérieure dérive l'URL JWKS depuis le compte par défaut. Avec la **2.0.0**, ou un autre déploiement de Studio, définissez vous-même `SUPERVAIZER_WORKSPACE_AUTH_JWKS_URL`. Autorisez le HTTPS sortant vers l'URL JWKS.
 
 ### Interface d'administration {#admin-interface}
 

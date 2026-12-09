@@ -452,7 +452,7 @@ The CLI copies these variables into the service when they are set in your shell:
 - `SUPERVAIZER_WORKSPACE_AUTH_JWKS_URL`
 - `SUPERVAIZER_WORKSPACE_AUTH_LEEWAY_SECONDS`
 
-The command `supervaizer login` writes the `SUPERVAIZE_*` and `SUPERVAIZER_WORKSPACE_AUTH_*` variables to a file. See the [quickstart](quickstart). Load the file in your shell before you run `deploy up`.
+The command `supervaizer login` writes the `SUPERVAIZE_*` and `SUPERVAIZER_WORKSPACE_AUTH_*` variables to a file. On production Studio, Supervaizer **2.0.1** or later also enables workspace authorization without those variables unless you override them. With **2.0.0**, or another Studio deployment, set the auth variables explicitly or use `supervaizer login`. See the [quickstart](quickstart). Load the file in your shell before you run `deploy up`.
 
 ### Secret Variables
 
