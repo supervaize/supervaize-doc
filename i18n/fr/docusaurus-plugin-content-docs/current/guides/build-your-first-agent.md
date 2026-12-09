@@ -164,7 +164,7 @@ python -m pytest -q
 supervaizer start --local
 ```
 
-Les tests vérifient les actions v2. Pour appeler le contrôleur en cours d'exécution, utilisez `/a2a`. Simulez le fournisseur d'IA dans les tests pour éviter les appels payants.
+Les tests vérifient les actions. Pour appeler le contrôleur en cours d'exécution, utilisez `/a2a`. Simulez le fournisseur d'IA dans les tests pour éviter les appels payants.
 
 ## 6. Brancher l'agent à Studio
 

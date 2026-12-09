@@ -39,7 +39,7 @@ Votre agent tourne chez vous (ou sur un serveur). Supervaizer l'emballe et le pr
 mkdir mon-agent && cd mon-agent
 python3 -m venv .venv
 source .venv/bin/activate
-pip install "supervaizer>=2.0.0"
+pip install "supervaizer>=2.0.1"
 ```
 
 </TabItem>
@@ -49,7 +49,7 @@ pip install "supervaizer>=2.0.0"
 mkdir mon-agent && cd mon-agent
 python3 -m venv .venv
 source .venv/bin/activate
-pip install "supervaizer>=2.0.0"
+pip install "supervaizer>=2.0.1"
 ```
 
 </TabItem>
@@ -59,7 +59,7 @@ pip install "supervaizer>=2.0.0"
 mkdir mon-agent; cd mon-agent
 py -m venv .venv
 .\.venv\Scripts\Activate.ps1
-pip install "supervaizer>=2.0.0"
+pip install "supervaizer>=2.0.1"
 ```
 
 </TabItem>
@@ -101,7 +101,7 @@ Renvoyez les cases en `pending`, faites le travail en arrière-plan, et déclare
 supervaizer start --local
 ```
 
-Ouvrez [la documentation de l'API locale](http://127.0.0.1:8000/docs). Pour tester les actions v2, appelez `/a2a`, ou suivez les tests du [modèle de départ](./starter-template). Arrêtez le contrôleur avec **Ctrl+C**.
+Ouvrez [la documentation de l'API locale](http://127.0.0.1:8000/docs). Pour tester les actions, appelez `/a2a`, ou suivez les tests du [modèle de départ](./starter-template). Arrêtez le contrôleur avec **Ctrl+C**.
 
 ## 4. Se connecter à Studio et configurer les variables
 
@@ -130,7 +130,7 @@ Ajoutez ensuite vous-même deux lignes dans `.env` :
 L'adresse publique de l'agent (`SUPERVAIZER_PUBLIC_URL`) est donnée au démarrage, à l'étape 6.
 
 :::tip[Sans la commande login]
-Vous pouvez aussi copier ces variables depuis Studio (**Developer → Environment variables**) : voir [Démarrage rapide](/docs/supervaizer-controller/quickstart). En cas d'erreur, voir [Dépannage](/docs/supervaizer-controller/troubleshooting).
+Sur le Studio de production, Supervaizer **2.0.1** ou une version ultérieure dérive l'autorisation d'espace de travail depuis le compte. Avec la **2.0.0** ou un Studio hors production, copiez les variables dans **Developer → Environment variables** : voir [Démarrage rapide](/docs/supervaizer-controller/quickstart). En cas d'erreur, voir [Dépannage](/docs/supervaizer-controller/troubleshooting).
 :::
 
 :::caution[Ce fichier est secret]
@@ -241,4 +241,4 @@ Ces pièges complètent la page [Dépannage](/docs/supervaizer-controller/troubl
 - **Rendre l'agent configurable** depuis Studio, sans toucher au code, avec des ressources (tableaux de réglages). Voir [Ressources partagées](/docs/supervaizer-controller/resources).
 - Pour aller plus loin : [Construire votre contrôleur](/docs/supervaizer-controller/controller-setup).
 
-*Écrit pour Supervaizer 2.0.0, avec les libellés de Studio de décembre 2026. Si le fichier créé par `supervaizer scaffold` ou un bouton porte un autre nom, cherchez son équivalent.*
+*Écrit pour Supervaizer 2.0.1, avec les libellés de Studio de décembre 2026. Si le fichier créé par `supervaizer scaffold` ou un bouton porte un autre nom, cherchez son équivalent.*

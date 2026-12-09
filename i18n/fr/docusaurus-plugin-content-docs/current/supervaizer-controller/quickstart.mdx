@@ -214,13 +214,18 @@ SUPERVAIZE_API_URL=https://app.supervaize.com
 `SUPERVAIZE_WORKSPACE_ID` doit être le slug exact de l'espace de travail Studio. L'utilisateur Studio qui possède la clé d'API doit appartenir à cet espace de travail et conserver l'accès Developer.
 
 ### Autorisation d'espace de travail pour les agents v2 gérés par Studio {#workspace-authorization-for-studio-managed-v2-agents}
-Quand votre contrôleur s'enregistre auprès de Studio et que A2A est activé, définissez les variables d'autorisation d'espace de travail en plus des identifiants d'API ci-dessus. Dans Studio, ouvrez **Developer → Environment variables** et copiez les valeurs générées pour votre espace de travail :
+
+Sur le **Studio de production** (`SUPERVAIZE_API_URL` = `https://app.supervaize.com`), Supervaizer **2.0.1** ou version ultérieure active l'autorisation d'espace de travail par défaut et dérive l'émetteur (`https://studio.supervaize.com`) et l'URL JWKS de l'espace de travail depuis le compte. Les réglages explicites de `workspace_authorization` et les variables d'environnement `SUPERVAIZER_WORKSPACE_AUTH_*` restent prioritaires.
+
+Avec Supervaizer **2.0.0**, ou un autre déploiement de Studio, définissez les trois variables `SUPERVAIZER_WORKSPACE_AUTH_*` (ou copiez-les depuis **Developer → Environment variables**) :
+
 ```bash
 export SUPERVAIZER_WORKSPACE_AUTH_REQUIRED=true
 export SUPERVAIZER_WORKSPACE_AUTH_ISSUER=https://studio.supervaize.com
 export SUPERVAIZER_WORKSPACE_AUTH_JWKS_URL=https://app.supervaize.com/w/your-workspace-slug/api/v1/workspace-agent-grants/jwks/
 ```
-L'émetteur (issuer) est l'origine web de Studio utilisée pour signer les jetons d'autorisation. L'URL JWKS utilise l'origine de l'API Django et la route `/w/<workspace-slug>/api/v1/...` ; elle est publique et fournit la clé de vérification. Copiez les valeurs générées depuis Studio lorsqu'elles sont disponibles. Ce mécanisme est distinct de `SUPERVAIZE_API_KEY` (agent → Studio) et de `SUPERVAIZER_API_KEY` (Studio → contrôleur). Si vous utilisez un autre déploiement de Studio, utilisez les valeurs générées par ce déploiement à la place de ces exemples de production.
+
+L'émetteur est l'origine web de Studio qui signe les jetons. L'URL JWKS utilise l'origine de l'API et la route `/w/<workspace-slug>/api/v1/...` ; elle est publique. Ce mécanisme est distinct de `SUPERVAIZE_API_KEY` (agent → Studio) et de `SUPERVAIZER_API_KEY` (Studio → contrôleur).
 ### Pour le développement local uniquement {#localdev}
 
 :::warning[Développement local]

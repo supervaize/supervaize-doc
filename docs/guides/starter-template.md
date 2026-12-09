@@ -67,7 +67,7 @@ supervaizer start --local
 </TabItem>
 </Tabs>
 
-Run these commands from the agent folder, without Studio workspace authorization settings for the local test. The tests exercise the v2 actions. To call the running controller, use `/a2a`.
+Run these commands from the agent folder, without Studio workspace authorization settings for the local test. The tests exercise the actions. To call the running controller, use `/a2a`.
 
 The demo runs without a provider key. To use a workspace-specific key, follow the [encrypted parameters guide](/docs/supervaizer-controller/parameters).
 

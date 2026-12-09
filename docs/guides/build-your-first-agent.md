@@ -164,7 +164,7 @@ python -m pytest -q
 supervaizer start --local
 ```
 
-The tests verify the v2 actions. To call the running controller, use `/a2a`. Mock the AI provider in tests to avoid paid calls.
+The tests verify the actions. To call the running controller, use `/a2a`. Mock the AI provider in tests to avoid paid calls.
 
 ## 6. Connect the agent to Studio
 

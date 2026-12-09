@@ -22,6 +22,13 @@ To get the newest release:
 pip install --upgrade supervaizer
 ```
 
+## 2.0.1 {#2-0-1}
+
+Released on 2026-12-08.
+
+- **SDK docs for the docs site** (PR #215). The reference docs use the 2.0 API names. The release bump now updates the version line in `docs/model_reference/*.md`.
+- **Workspace authorization default for production Studio** (PR #214). A `Server` with A2A endpoints and a `supervisor_account` on production Studio (`https://app.supervaize.com`) now enables workspace authorization by default. It derives the issuer and the workspace JWKS URL from the account. Before this fix, such a server did not start until you set the `SUPERVAIZER_WORKSPACE_AUTH_*` variables. Explicit `workspace_authorization` settings and those variables take precedence. Other Studio deployments must still supply their own settings.
+
 ## 2.0.0 {#2-0-0}
 
 Released on 2026-12-08. **Breaking for agent source.** See [Upgrade to 2.0](./upgrade-to-2-0) and [2.0.0 release notes](./ref/release_notes_v2_0_0.md).
@@ -166,7 +173,7 @@ Released on 2026-05-19.
 
 - **Workspace authorization.** Studio signs a workspace token for each call, and the SDK verifies it. A handler reads the verified workspace from `V2VerifiedWorkspaceContext`. See [Workspace Agent Grants](./ref/2026_05_WORKSPACE_AGENT_GRANTS.md).
 - **Workspace binding.** An agent can declare `workspace_binding` to connect a Studio workspace to a record on the agent side.
-- **Upgrade:** set the `SUPERVAIZER_WORKSPACE_AUTH_*` variables. Without a valid token, the controller refuses workspace actions, surfaces and data resource calls. See [Workspace authorization](./network-security.mdx#workspace-authorization).
+- **Upgrade:** on production Studio, Supervaizer **2.0.1** or later enables workspace authorization by default; with **2.0.0** or another Studio, set the `SUPERVAIZER_WORKSPACE_AUTH_*` variables. Without a valid token, the controller refuses workspace actions, surfaces and data resource calls. See [Workspace authorization](./network-security.mdx#workspace-authorization).
 
 ## 1.0.1 {#1-0-1}
 
