@@ -215,7 +215,7 @@ SUPERVAIZE_API_URL=https://app.supervaize.com
 
 ### Autorisation d'espace de travail pour les agents v2 gérés par Studio {#workspace-authorization-for-studio-managed-v2-agents}
 
-Sur le **Studio de production** (`SUPERVAIZE_API_URL` = `https://app.supervaize.com`), Supervaizer **2.0.1** ou version ultérieure active l'autorisation d'espace de travail par défaut et dérive l'émetteur (`https://studio.supervaize.com`) et l'URL JWKS de l'espace de travail depuis le compte. Les réglages explicites de `workspace_authorization` et les variables d'environnement `SUPERVAIZER_WORKSPACE_AUTH_*` restent prioritaires.
+Sur le **Studio de production** (`SUPERVAIZE_API_URL` = `https://app.supervaize.com`), Supervaizer **2.0.1** ou version ultérieure active l'autorisation d'espace de travail par défaut et dérive l'émetteur (`https://studio.supervaize.com`) et l'URL JWKS de l'espace de travail depuis le compte. Les réglages explicites de `workspace_authorization` et les variables d'environnement `SUPERVAIZER_WORKSPACE_AUTH_*` restent prioritaires. Si vous définissez l'une de ces variables vous-même, le SDK n'en dérive aucune. Définissez l'émetteur ainsi que l'URL JWKS ou la clé publique.
 
 Avec Supervaizer **2.0.0**, ou un autre déploiement de Studio, définissez les trois variables `SUPERVAIZER_WORKSPACE_AUTH_*` (ou copiez-les depuis **Developer → Environment variables**) :
 
