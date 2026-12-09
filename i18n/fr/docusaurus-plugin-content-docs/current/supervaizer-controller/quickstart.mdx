@@ -226,6 +226,7 @@ export SUPERVAIZER_WORKSPACE_AUTH_JWKS_URL=https://app.supervaize.com/w/your-wor
 ```
 
 L'émetteur est l'origine web de Studio qui signe les jetons. L'URL JWKS utilise l'origine de l'API et la route `/w/<workspace-slug>/api/v1/...` ; elle est publique. Ce mécanisme est distinct de `SUPERVAIZE_API_KEY` (agent → Studio) et de `SUPERVAIZER_API_KEY` (Studio → contrôleur).
+
 ### Pour le développement local uniquement {#localdev}
 
 :::warning[Développement local]

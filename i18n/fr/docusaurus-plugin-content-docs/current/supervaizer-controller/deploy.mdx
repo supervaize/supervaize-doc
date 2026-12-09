@@ -448,7 +448,7 @@ La CLI copie ces variables dans le service quand elles sont définies dans votre
 - `SUPERVAIZER_WORKSPACE_AUTH_JWKS_URL`
 - `SUPERVAIZER_WORKSPACE_AUTH_LEEWAY_SECONDS`
 
-La commande `supervaizer login` écrit les variables `SUPERVAIZE_*` et `SUPERVAIZER_WORKSPACE_AUTH_*` dans un fichier. Sur le Studio de production, Supervaizer **2.0.1** ou version ultérieure active aussi l'autorisation d'espace de travail sans ces variables, sauf surcharge. Avec la **2.0.0**, définissez les variables d'auth explicitement ou utilisez `supervaizer login`. Voir le [démarrage rapide](quickstart). Chargez ce fichier dans votre shell avant d'exécuter `deploy up`.
+La commande `supervaizer login` écrit les variables `SUPERVAIZE_*` et `SUPERVAIZER_WORKSPACE_AUTH_*` dans un fichier. Sur le Studio de production, Supervaizer **2.0.1** ou version ultérieure active aussi l'autorisation d'espace de travail sans ces variables, sauf si vous les redéfinissez. Avec la **2.0.0**, ou un autre déploiement de Studio, définissez les variables d'autorisation explicitement ou utilisez `supervaizer login`. Voir le [démarrage rapide](quickstart). Chargez ce fichier dans votre shell avant d'exécuter `deploy up`.
 
 ### Variables secrètes {#secret-variables}
 

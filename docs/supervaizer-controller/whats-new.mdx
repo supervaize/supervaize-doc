@@ -173,7 +173,7 @@ Released on 2026-05-19.
 
 - **Workspace authorization.** Studio signs a workspace token for each call, and the SDK verifies it. A handler reads the verified workspace from `V2VerifiedWorkspaceContext`. See [Workspace Agent Grants](./ref/2026_05_WORKSPACE_AGENT_GRANTS.md).
 - **Workspace binding.** An agent can declare `workspace_binding` to connect a Studio workspace to a record on the agent side.
-- **Upgrade:** on production Studio, Supervaizer **2.0.1** or later enables workspace authorization by default; with **2.0.0** or another Studio, set the `SUPERVAIZER_WORKSPACE_AUTH_*` variables. Without a valid token, the controller refuses workspace actions, surfaces and data resource calls. See [Workspace authorization](./network-security.mdx#workspace-authorization).
+- **Upgrade:** on production Studio, Supervaizer **2.0.1** or later enables workspace authorization by default; with **2.0.0** or another Studio deployment, set the `SUPERVAIZER_WORKSPACE_AUTH_*` variables. Without a valid token, the controller refuses workspace actions, surfaces and data resource calls. See [Workspace authorization](./network-security.mdx#workspace-authorization).
 
 ## 1.0.1 {#1-0-1}
 

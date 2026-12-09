@@ -26,7 +26,7 @@ pip install --upgrade supervaizer
 
 Sortie le 2026-12-08.
 
-- **Documentation SDK pour le site de docs** (PR #215). La documentation de référence utilise les noms d’API 2.0. Le bump de version met à jour la ligne de version dans `docs/model_reference/*.md`.
+- **Documentation SDK pour le site de docs** (PR #215). La documentation de référence utilise les noms d’API 2.0. Le passage à la nouvelle version met à jour la ligne de version dans `docs/model_reference/*.md`.
 - **Autorisation d’espace de travail par défaut sur le Studio de production** (PR #214). Un `Server` avec des points de terminaison A2A et un `supervisor_account` sur le Studio de production (`https://app.supervaize.com`) active désormais l’autorisation d’espace de travail par défaut et dérive l’émetteur et l’URL JWKS depuis le compte. Avant ce correctif, un tel serveur ne démarrait pas tant que vous n’aviez pas défini les variables `SUPERVAIZER_WORKSPACE_AUTH_*`. Les réglages explicites de `workspace_authorization` et ces variables restent prioritaires. Les autres déploiements Studio doivent toujours fournir leurs propres réglages.
 
 ## 2.0.0 {#2-0-0}
@@ -173,7 +173,7 @@ Publiée le 2026-05-19.
 
 - **Autorisation de l'espace de travail.** Studio signe un jeton d'espace de travail pour chaque appel, et le SDK le vérifie. Un handler lit l'espace de travail vérifié dans `V2VerifiedWorkspaceContext`. Voir [Workspace Agent Grants](./ref/2026_05_WORKSPACE_AGENT_GRANTS.md).
 - **Liaison à l'espace de travail.** Un agent peut déclarer `workspace_binding` pour relier un espace de travail Studio à un enregistrement du côté de l'agent.
-- **Mise à niveau :** sur le Studio de production, Supervaizer **2.0.1** ou une version ultérieure active l'autorisation d'espace de travail par défaut ; avec la **2.0.0** ou un autre Studio, définissez les variables `SUPERVAIZER_WORKSPACE_AUTH_*`. Sans jeton valide, le contrôleur refuse les actions, les surfaces et les appels aux ressources de données de l'espace de travail. Voir [Autorisation de l'espace de travail](./network-security.mdx#workspace-authorization).
+- **Mise à niveau :** sur le Studio de production, Supervaizer **2.0.1** ou version ultérieure active l'autorisation d'espace de travail par défaut ; avec la **2.0.0** ou un autre déploiement de Studio, définissez les variables `SUPERVAIZER_WORKSPACE_AUTH_*`. Sans jeton valide, le contrôleur refuse les actions, les surfaces et les appels aux ressources de données de l'espace de travail. Voir [Autorisation de l'espace de travail](./network-security.mdx#workspace-authorization).
 
 ## 1.0.1 {#1-0-1}
 
